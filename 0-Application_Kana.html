@@ -136,7 +136,6 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
 .kanji-level-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .kanji-level-heading h3 { margin: 0; font-size: 13px; }
 .kanji-level-heading label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 9px; }
-.kanji-level-heading input, .kanji-study-checkbox { accent-color: var(--green); }
 .kanji-label-filters { display: grid; gap: 7px; margin: 0 0 14px; padding: 0; border: 0; }
 .kanji-label-filters legend { width: 100%; margin-bottom: 5px; color: var(--muted); font-size: 10px; font-weight: 600; }
 .kanji-label-filter input, .kanji-manage-select, .kanji-bulk-labels, .filter-dropdown-option input { accent-color: #2563eb; }
@@ -151,17 +150,21 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
 .filter-dropdown-option input { width: 16px; height: 16px; flex: 0 0 auto; }
 .kanji-label-dropdown { width: min(100%, 360px); }
 .kanji-label-dropdown .filter-dropdown-menu { position: static; width: 100%; margin-top: 4px; box-shadow: none; }
-.kanji-selection-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px; margin: 0 0 14px; }
-.kanji-selection-status { margin: 0; color: var(--muted); font-size: 10px; }
-.kanji-selection-actions { display: flex; flex-wrap: wrap; gap: 7px; }
-.kanji-selection-actions .button { min-height: 32px; }
-.kanji-selection-actions .button:disabled { cursor: default; opacity: .5; transform: none; }
+.kanji-label-edit-feedback { min-height: 0; margin: 0 0 10px; color: var(--muted); font-size: 10px; }
+.kanji-label-edit-feedback:empty { display: none; }
+.kanji-label-edit-feedback.is-error { color: #ad514b; }
 .kanji-label-badges { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 7px; }
 .kanji-label-badge { padding: 3px 6px; border-radius: 999px; color: #1d4ed8; background: #dbeafe; font-size: 8px; }
 .kanji-review-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
-.kanji-card { min-width: 0; padding: 13px; border: 1px solid #e8ebe5; border-radius: 12px; background: #fff; }
+.kanji-card { position: relative; min-width: 0; padding: 13px; border: 1px solid #e8ebe5; border-radius: 12px; background: #fff; }
 .kanji-card-heading { display: flex; align-items: center; gap: 10px; }
-.kanji-study-checkbox { width: 15px; height: 15px; flex: 0 0 auto; }
+.kanji-card-copy { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.kanji-card-label-dropdown { flex: 0 0 auto; margin-left: auto; }
+.kanji-card-label-dropdown .filter-dropdown-trigger { width: auto; min-height: 30px; gap: 6px; padding: 5px 8px; font-size: 9px; }
+.kanji-card-label-dropdown .filter-dropdown-menu { right: 0; left: auto; width: min(250px, calc(100vw - 48px)); }
+.kanji-card.is-progress-color .kanji-card-heading { padding-top: 13px; }
+.kanji-card.is-progress-color { background-color: color-mix(in srgb, var(--kana-progress-color) 22%, #fff); outline: 1px solid color-mix(in srgb, var(--kana-progress-color) 45%, transparent); }
+.kanji-card .kana-progress-label { position: absolute; top: 8px; left: 8px; }
 .kanji-symbol { color: #1d4ed8; font-family: var(--serif); font-size: 35px; line-height: 1; }
 .kanji-translation { font-size: 12px; font-weight: 600; }
 .kanji-level-badge { margin-left: auto; padding: 4px 7px; border-radius: 20px; color: var(--green-dark); background: var(--green-pale); font-size: 8px; }
@@ -420,6 +423,7 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
 [data-theme="dark"] .button-primary { color: #10251a; background: #67b58a; }
 [data-theme="dark"] .button-primary:hover { background: #83c99d; }
 [data-theme="dark"] .kana-cell.is-progress-color,
+[data-theme="dark"] .kanji-card.is-progress-color,
 [data-theme="dark"] .flashcard.is-progress-color,
 [data-theme="dark"] .quiz-glyph.is-progress-color,
 [data-theme="dark"] .difficulty-glyph.is-progress-color { background-color: color-mix(in srgb, var(--kana-progress-color) 24%, #202a24); }
@@ -468,9 +472,6 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
   .kanji-level-badge { font-size: 7px; }
   .kanji-reading { grid-template-columns: 55px minmax(0, 1fr); gap: 5px; }
   .kanji-reading p { font-size: 9px; }
-  .kanji-selection-tools { align-items: stretch; }
-  .kanji-selection-actions { display: grid; width: 100%; grid-template-columns: 1fr; }
-  .kanji-selection-actions .button { width: 100%; }
   .kanji-manage-row { grid-template-columns: 22px 28px minmax(0, 1fr) auto auto auto; column-gap: 8px; row-gap: 4px; padding: 3px; }
   .kanji-manage-glyph { font-size: 19px; }
   .kanji-manage-meaning { font-size: 10px; line-height: 1.3; }
@@ -591,10 +592,10 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
               <input id="dark-theme-toggle" type="checkbox">
             </label>
             <label class="setting-option" for="kana-colors-toggle">
-              <span>Colorer les kana selon mes réponses</span>
+              <span>Colorer les caractères selon mes réponses</span>
               <input id="kana-colors-toggle" type="checkbox">
             </label>
-            <p class="settings-note">Les couleurs reflètent les 10 dernières réponses pour chaque kana. Sans réponse, le style reste neutre.</p>
+            <p class="settings-note">Les couleurs reflètent les 10 dernières réponses pour chaque kana ou kanji. Sans réponse, le style reste neutre.</p>
             <div class="progress-legend" aria-label="Légende des couleurs : rouge, au plus 50 pour cent; dégradé jusqu’au vert à 100 pour cent.">
               <span>≤ 50 %</span><span class="progress-legend-swatch" aria-hidden="true"></span><span>100 %</span>
             </div>
@@ -609,8 +610,7 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
               <button class="help-toggle" type="button" aria-label="Afficher l’astuce de révision" aria-expanded="false" aria-controls="review-help">?</button>
             </div>
             <div class="help-popover" id="review-help" role="note" hidden>
-              <p>Les coches Kanji déterminent ceux qui apparaissent dans le quiz : coche pour inclure, décoche pour exclure.</p>
-              <p>Les actions d’ajout ou de retrait en lot ne concernent que les kanji affichés après la recherche et les filtres.</p>
+              <p>Utilise le bouton « Étiquettes » sur chaque carte pour associer un ou plusieurs groupes au kanji.</p>
               <p class="review-hint"><span aria-hidden="true">✦</span> Astuce : lis chaque ligne à voix haute pour mieux ancrer les sons.</p>
             </div>
           </div>
@@ -656,13 +656,7 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
             <fieldset class="kanji-label-filters" id="kanji-label-filters">
               <legend>Filtrer les kanji par étiquettes (au moins une)</legend>
             </fieldset>
-            <div class="kanji-selection-tools" aria-label="Sélection des kanji pour les quiz">
-              <p class="kanji-selection-status" id="kanji-selection-status" role="status" aria-live="polite"></p>
-              <div class="kanji-selection-actions">
-                <button class="button button-quiet" id="select-visible-kanji" type="button">Ajouter les kanji visibles au quiz</button>
-                <button class="button button-quiet" id="clear-visible-kanji" type="button">Retirer les kanji visibles du quiz</button>
-              </div>
-            </div>
+            <p class="kanji-label-edit-feedback" id="kanji-label-edit-feedback" role="status" aria-live="polite"></p>
             <div class="kanji-levels" id="kanji-grid"></div>
           </div>
         </section>
@@ -730,7 +724,7 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
               <button class="help-toggle" type="button" aria-label="Afficher l’aide du quiz" aria-expanded="false" aria-controls="quiz-help">?</button>
             </div>
             <div class="help-popover" id="quiz-help" role="note" hidden>
-              <p id="quiz-difficulty-hint">Les niveaux 3 à 5 ciblent les résultats de tes 10 dernières réponses pour chaque kana (ou toutes si tu en as fait moins). Ils complètent la sélection avec les kana les plus difficiles pour atteindre 80 %, 60 % ou 40 % des caractères filtrés.</p>
+              <p>Chaque cycle présente tous les caractères du pool filtré une fois, dans un ordre mélangé sans biais. Un caractère ne revient donc qu’après le cycle complet, au-delà du délai minimal égal à la moitié du pool arrondie au supérieur. Si le pool ne contient qu’un caractère, sa répétition est inévitable.</p>
               <p class="quiz-privacy"><span aria-hidden="true">◉</span> Tes réponses sont enregistrées uniquement sur cet appareil.</p>
               <p class="quiz-card-foot"><span aria-hidden="true">⌘</span> Appuie sur Entrée pour vérifier ta réponse</p>
             </div>
@@ -757,16 +751,6 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
                 <option value="all">Tout</option>
               </select>
             </div>
-            <div class="quiz-filter">
-              <label for="quiz-difficulty">Difficulté</label>
-              <select id="quiz-difficulty">
-                <option value="1">1 · Équilibré</option>
-                <option value="2">2 · Adaptatif</option>
-                <option value="3">3 · 90 %</option>
-                <option value="4">4 · 75 %</option>
-                <option value="5">5 · 50 %</option>
-              </select>
-            </div>
             <span class="quiz-session-score" id="quiz-session-score">0 bonne réponse</span>
           </div>
           <div class="quiz-card">
@@ -779,7 +763,7 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
               <span class="quiz-glyph" id="quiz-glyph" lang="ja">あ</span>
               <span class="quiz-question" id="quiz-question">Comment se prononce ce kana&nbsp;?</span>
             </div>
-            <p class="kanji-empty" id="quiz-empty" hidden>Aucun caractère dans ce filtre. Choisis un autre type ou groupe, ou sélectionne des kanji dans Révision.</p>
+            <p class="kanji-empty" id="quiz-empty" hidden>Aucun caractère dans ce filtre. Choisis un autre type ou groupe.</p>
             <form id="quiz-form" class="answer-form">
               <label id="answer-label" for="answer-input">Ta réponse en romaji</label>
               <div class="answer-control">
@@ -821,7 +805,7 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
           <dialog class="confirmation-dialog" id="reset-confirmation" aria-labelledby="reset-confirmation-title" aria-describedby="reset-confirmation-message">
             <h2 id="reset-confirmation-title">Effacer tes statistiques ?</h2>
             <p id="reset-confirmation-message">Tu vas supprimer les résultats enregistrés pour les kana et les kanji.</p>
-            <p class="confirmation-warning">Attention : tout ton historique et tous tes progrès seront définitivement effacés de cet appareil. Tes kanji et ta sélection de quiz resteront enregistrés. Cette action est irréversible.</p>
+            <p class="confirmation-warning">Attention : tout ton historique et tous tes progrès seront définitivement effacés de cet appareil. Tes fiches kanji resteront enregistrées. Cette action est irréversible.</p>
             <div class="confirmation-actions">
               <button class="button button-quiet" id="cancel-reset" type="button">Annuler</button>
               <button class="button button-danger" id="confirm-reset" type="button">Effacer l’historique</button>
@@ -1028,7 +1012,6 @@ const kanaFamilies = [
 
 const storageKey = "kana-learning-stats-v1";
 const kanjiStorageKey = "kana-learning-kanji-v1";
-const kanjiSelectionKey = "kana-learning-kanji-selection-v1";
 const kanjiLabelsStorageKey = "kana-learning-kanji-labels-v1";
 const kanjiLevelLabelsMigrationKey = "kana-learning-kanji-level-labels-migrated-v1";
 const defaultKanjiLabels = ["JLPT N3", "JLPT N4", "JLPT N5"];
@@ -1080,9 +1063,7 @@ const kanjiGrid = document.querySelector("#kanji-grid");
 const kanjiSearch = document.querySelector("#kanji-search");
 const kanjiSort = document.querySelector("#kanji-sort");
 const kanjiLabelFilters = document.querySelector("#kanji-label-filters");
-const kanjiSelectionStatus = document.querySelector("#kanji-selection-status");
-const selectVisibleKanjiButton = document.querySelector("#select-visible-kanji");
-const clearVisibleKanjiButton = document.querySelector("#clear-visible-kanji");
+const kanjiLabelEditFeedback = document.querySelector("#kanji-label-edit-feedback");
 const reviewTitle = document.querySelector("#review-title");
 const characterCount = document.querySelector("#character-count");
 const quizForm = document.querySelector("#quiz-form");
@@ -1092,7 +1073,6 @@ const nextButton = document.querySelector("#next-question");
 const previousQuestionButton = document.querySelector("#previous-question");
 const quizScriptSelect = document.querySelector("#quiz-script");
 const quizFamilySelect = document.querySelector("#quiz-family");
-const quizDifficultySelect = document.querySelector("#quiz-difficulty");
 const sessionScore = document.querySelector("#quiz-session-score");
 const quizQuestion = document.querySelector("#quiz-question");
 const answerLabel = document.querySelector("#answer-label");
@@ -1156,9 +1136,9 @@ const stats = loadStats();
 const preferences = loadPreferences();
 let kanjiLabels = loadKanjiLabels();
 let kanjiEntries = loadKanjiData();
-let selectedKanji = loadKanjiSelection();
 let selectedReviewLabels = new Set();
 let reviewLabelDropdownOpen = false;
+let openKanjiLabelEditor = null;
 let selectedManagementKanji = new Set();
 const kanaFamilyOpen = new Map();
 const previousGroupSelections = new WeakMap();
@@ -1175,6 +1155,8 @@ let answered = false;
 let sessionCorrect = 0;
 let quizHistory = [];
 let quizHistoryIndex = -1;
+const quizCycle = { signature: "", remaining: [], lastKey: null };
+const flashcardCycle = { signature: "", remaining: [], lastKey: null };
 
 function loadStats() {
   try {
@@ -1330,23 +1312,6 @@ function loadKanjiData() {
   }
 }
 
-function loadKanjiSelection() {
-  try {
-    const stored = localStorage.getItem(kanjiSelectionKey);
-    if (!stored) return new Set(kanjiEntries.map((entry) => entry.character));
-    const selection = JSON.parse(stored);
-    if (!Array.isArray(selection) || selection.some((character) => typeof character !== "string")) {
-      throw new Error("Sélection locale invalide.");
-    }
-    const knownCharacters = new Set(kanjiEntries.map((entry) => entry.character));
-    return new Set(selection.filter((character) => knownCharacters.has(character)));
-  } catch (error) {
-    console.error("Impossible de lire la sélection des kanji.", error);
-    showKanjiFeedback("La sélection des kanji n’a pas pu être lue ; tous les kanji sont activés pour les quiz.", true);
-    return new Set(kanjiEntries.map((entry) => entry.character));
-  }
-}
-
 function saveKanjiData() {
   try {
     localStorage.setItem(kanjiStorageKey, JSON.stringify(kanjiEntries));
@@ -1354,17 +1319,6 @@ function saveKanjiData() {
   } catch (error) {
     console.error("Impossible d’enregistrer la bibliothèque de kanji.", error);
     showKanjiFeedback("Impossible d’enregistrer les kanji sur cet appareil. Vérifie l’espace de stockage disponible.", true);
-    return false;
-  }
-}
-
-function saveKanjiSelection() {
-  try {
-    localStorage.setItem(kanjiSelectionKey, JSON.stringify([...selectedKanji]));
-    return true;
-  } catch (error) {
-    console.error("Impossible d’enregistrer la sélection des kanji.", error);
-    showKanjiFeedback("La sélection a changé pour cette session, mais n’a pas pu être enregistrée sur cet appareil.", true);
     return false;
   }
 }
@@ -1382,6 +1336,51 @@ function getKanjiLearningEntries() {
 
 function getAllEntries() {
   return [...allEntries, ...getKanjiLearningEntries()];
+}
+
+function getStudyEntryKey(entry) {
+  return `${entry.script}\u0000${entry.kana}`;
+}
+
+function shuffleStudyKeys(keys, previousKey) {
+  if (keys.length < 2 || !keys.includes(previousKey)) return shuffleKeys(keys);
+
+  const firstOptions = keys.filter((key) => key !== previousKey);
+  const firstIndex = Math.floor(Math.random() * firstOptions.length);
+  const first = firstOptions[firstIndex];
+  const rest = keys.filter((key) => key !== first);
+  for (let index = rest.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [rest[index], rest[swapIndex]] = [rest[swapIndex], rest[index]];
+  }
+  return [first, ...rest];
+}
+
+function shuffleKeys(keys) {
+  const shuffled = [...keys];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  return shuffled;
+}
+
+function drawStudyEntry(pool, cycle) {
+  if (!pool.length) return null;
+
+  const entries = new Map(pool.map((entry) => [getStudyEntryKey(entry), entry]));
+  const keys = [...entries.keys()];
+  const signature = [...keys].sort().join("\u0001");
+  if (cycle.signature !== signature) {
+    cycle.signature = signature;
+    cycle.remaining = [];
+  }
+  if (!cycle.remaining.length) {
+    cycle.remaining = shuffleStudyKeys(keys, cycle.lastKey);
+  }
+  const key = cycle.remaining.shift();
+  cycle.lastKey = key;
+  return entries.get(key);
 }
 
 function showKanjiFeedback(message, isError = false) {
@@ -1641,6 +1640,44 @@ function getVisibleKanji() {
     });
 }
 
+function createKanjiLabelEditor(entry) {
+  const dropdown = document.createElement("div");
+  dropdown.className = "filter-dropdown kanji-card-label-dropdown";
+  const trigger = document.createElement("button");
+  trigger.className = "filter-dropdown-trigger";
+  trigger.type = "button";
+  trigger.dataset.kanjiLabelTrigger = entry.character;
+  trigger.setAttribute("aria-expanded", String(openKanjiLabelEditor === entry.character));
+  trigger.setAttribute("aria-label", `Modifier les étiquettes de ${entry.character}`);
+  trigger.setAttribute("aria-controls", `kanji-label-editor-${entry.character}`);
+  trigger.textContent = `Étiquettes · ${entry.labels.length}`;
+  const menu = document.createElement("div");
+  menu.className = "filter-dropdown-menu";
+  menu.id = `kanji-label-editor-${entry.character}`;
+  menu.setAttribute("role", "group");
+  menu.setAttribute("aria-label", `Étiquettes associées à ${entry.character}`);
+  menu.hidden = openKanjiLabelEditor !== entry.character;
+  if (!menu.hidden) {
+    for (const labelName of getKanjiLabels()) {
+      const option = document.createElement("label");
+      option.className = "filter-dropdown-option";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = labelName;
+      input.checked = entry.labels.includes(labelName);
+      input.dataset.kanjiLabelAssociation = "";
+      input.dataset.kanjiCharacter = entry.character;
+      input.setAttribute("aria-label", `${labelName} pour ${entry.character}`);
+      const text = document.createElement("span");
+      text.textContent = labelName;
+      option.append(input, text);
+      menu.append(option);
+    }
+  }
+  dropdown.append(trigger, menu);
+  return dropdown;
+}
+
 function renderKanjiLabelFilters() {
   const legend = kanjiLabelFilters.querySelector("legend");
   kanjiLabelFilters.replaceChildren(legend);
@@ -1697,10 +1734,6 @@ function renderKanjiReview() {
   renderKanjiLabelFilters();
   const visible = getVisibleKanji();
   characterCount.textContent = `${visible.length} / ${kanjiEntries.length} kanji`;
-  const selectedVisible = visible.filter((entry) => selectedKanji.has(entry.character)).length;
-  kanjiSelectionStatus.textContent = `${selectedVisible} sur ${visible.length} kanji affichés inclus dans les quiz`;
-  selectVisibleKanjiButton.disabled = !visible.length || selectedVisible === visible.length;
-  clearVisibleKanjiButton.disabled = !selectedVisible;
   if (!visible.length) {
     const empty = document.createElement("p");
     empty.className = "kanji-empty";
@@ -1716,12 +1749,8 @@ function renderKanjiReview() {
     card.className = "kanji-card";
     const cardHeading = document.createElement("div");
     cardHeading.className = "kanji-card-heading";
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.className = "kanji-study-checkbox";
-    checkbox.checked = selectedKanji.has(entry.character);
-    checkbox.setAttribute("aria-label", `Inclure ${entry.character} (${entry.translation}) dans les quiz`);
-    checkbox.dataset.character = entry.character;
+    const cardCopy = document.createElement("div");
+    cardCopy.className = "kanji-card-copy";
     const symbol = document.createElement("span");
     symbol.className = "kanji-symbol";
     symbol.lang = "ja";
@@ -1729,7 +1758,9 @@ function renderKanjiReview() {
     const meaning = document.createElement("span");
     meaning.className = "kanji-translation";
     meaning.textContent = entry.meanings.join(" · ");
-    cardHeading.append(checkbox, symbol, meaning);
+    cardCopy.append(symbol, meaning);
+    cardHeading.append(cardCopy);
+    cardHeading.append(createKanjiLabelEditor(entry));
     card.append(cardHeading);
     const visibleLabels = getKanjiLabels(entry.labels);
     if (visibleLabels.length) {
@@ -1754,20 +1785,10 @@ function renderKanjiReview() {
       row.append(rowLabel, values);
       card.append(row);
     }
+    decorateKanaSurface(card, { ...entry, script: "kanji", kana: entry.character });
     grid.append(card);
   }
   kanjiGrid.append(grid);
-}
-
-function updateVisibleKanjiSelection(include) {
-  const visible = getVisibleKanji();
-  for (const entry of visible) {
-    if (include) selectedKanji.add(entry.character);
-    else selectedKanji.delete(entry.character);
-  }
-  saveKanjiSelection();
-  renderKanjiReview();
-  if (!document.querySelector("#quiz-view").hidden) resetQuizHistory();
 }
 
 function updateGroupOptions(select, script) {
@@ -1916,7 +1937,7 @@ function handleGroupFilterChange(select, onChange) {
   onChange();
 }
 
-function getStudyPool(script, group, forQuiz = false) {
+function getStudyPool(script, group) {
   const selectedGroups = Array.isArray(group) ? group : group ? [group] : ["all"];
   let entries = script === "kanji"
     ? getKanjiLearningEntries()
@@ -1937,13 +1958,13 @@ function getStudyPool(script, group, forQuiz = false) {
       return false;
     }));
   }
-  return forQuiz ? entries.filter((entry) => entry.script !== "kanji" || selectedKanji.has(entry.kana)) : entries;
+  return entries;
 }
 
 function renderReview() {
   if (activeScript === "kanji") {
     reviewTitle.textContent = "Kanji";
-    document.querySelector("#review-description").textContent = "Choisis les kanji à inclure dans les quiz. Les lectures restent affichées en kana.";
+    document.querySelector("#review-description").textContent = "Explore les sens et les lectures en kana, puis organise les kanji par étiquettes.";
     characterCount.textContent = `${kanjiEntries.length} caractères`;
     kanaGrid.hidden = true;
     kanjiStudyPanel.hidden = false;
@@ -2035,8 +2056,7 @@ function renderFlashcard(direction = "") {
     ? currentFlashcard.level ? `KANJI · JLPT N${currentFlashcard.level}` : "KANJI · PERSONNALISÉ"
     : currentFlashcard.script === "hiragana" ? "HIRAGANA" : "KATAKANA";
   flashcardKana.textContent = currentFlashcard.kana;
-  if (currentFlashcard.script === "kanji") flashcard.classList.remove("is-progress-color");
-  else decorateKanaSurface(flashcard, currentFlashcard);
+  decorateKanaSurface(flashcard, currentFlashcard);
   flashcardAnswer.textContent = currentFlashcard.script === "kanji" ? currentFlashcard.translation : currentFlashcard.romaji;
   if (currentFlashcard.script === "kanji") flashcardAnswer.textContent = currentFlashcard.meanings.join(" · ");
   flashcardCorrespondence.textContent = currentFlashcard.script === "kanji"
@@ -2086,8 +2106,7 @@ function advanceFlashcard() {
     renderFlashcard();
     return;
   }
-  const candidates = pool.filter((entry) => entry.kana !== currentFlashcard?.kana);
-  const next = (candidates.length ? candidates : pool)[Math.floor(Math.random() * (candidates.length || pool.length))];
+  const next = drawStudyEntry(pool, flashcardCycle);
   flashcardHistory.push({ entry: next, revealed: false });
   flashcardHistoryIndex = flashcardHistory.length - 1;
   renderFlashcard("next");
@@ -2159,7 +2178,7 @@ function startFlashcardDeck() {
     renderFlashcard();
     return;
   }
-  const first = pool[Math.floor(Math.random() * pool.length)];
+  const first = drawStudyEntry(pool, flashcardCycle);
   flashcardHistory.push({ entry: first, revealed: false });
   flashcardHistoryIndex = 0;
   renderFlashcard();
@@ -2173,13 +2192,9 @@ function nextQuestion() {
   }
   const pool = getStudyPool(
     quizScriptSelect.value,
-    [...quizFamilySelect.selectedOptions].map((option) => option.value),
-    true
+    [...quizFamilySelect.selectedOptions].map((option) => option.value)
   );
-  const candidates = getDifficultyCandidates(pool);
-  const availableEntries = candidates.filter((entry) => entry.kana !== currentEntry?.kana);
-  const selectionPool = availableEntries.length ? availableEntries : candidates;
-  if (!selectionPool.length) {
+  if (!pool.length) {
     currentEntry = null;
     document.querySelector("#quiz-empty").hidden = false;
     quizForm.hidden = true;
@@ -2188,8 +2203,7 @@ function nextQuestion() {
     return;
   }
   document.querySelector("#quiz-empty").hidden = true;
-  const difficulty = Number(quizDifficultySelect.value);
-  currentEntry = difficulty === 2 ? pickWeightedEntry(selectionPool) : selectionPool[Math.floor(Math.random() * selectionPool.length)];
+  currentEntry = drawStudyEntry(pool, quizCycle);
   quizHistory.push({ entry: currentEntry, answer: "", answered: false, correct: null, saved: true });
   quizHistoryIndex = quizHistory.length - 1;
   renderQuizQuestion();
@@ -2202,8 +2216,7 @@ function renderQuizQuestion() {
   answered = record.answered;
   const quizGlyph = document.querySelector("#quiz-glyph");
   quizGlyph.textContent = currentEntry.kana;
-  if (currentEntry.script === "kanji") quizGlyph.classList.remove("is-progress-color");
-  else decorateKanaSurface(quizGlyph, currentEntry);
+  decorateKanaSurface(quizGlyph, currentEntry);
   document.querySelector("#quiz-category").textContent = currentEntry.script === "kanji"
     ? currentEntry.level ? `KANJI · JLPT N${currentEntry.level}` : "KANJI · PERSONNALISÉ"
     : currentEntry.script === "hiragana" ? "HIRAGANA" : "KATAKANA";
@@ -2275,7 +2288,7 @@ function decorateKanaSurface(element, entry) {
   if (oldLabel) oldLabel.remove();
   element.removeAttribute("title");
   element.removeAttribute("aria-description");
-  if (entry.script === "kanji" || !preferences.colorizeKana) return;
+  if (!preferences.colorizeKana) return;
 
   const accuracy = getRecentAccuracy(entry);
   if (accuracy === null) return;
@@ -2290,36 +2303,6 @@ function decorateKanaSurface(element, entry) {
   label.className = "kana-progress-label";
   label.textContent = `${band}%`;
   element.append(label);
-}
-
-function getDifficultyCandidates(pool) {
-  const difficulty = Number(quizDifficultySelect.value);
-  if (difficulty < 3) return pool;
-
-  const thresholds = { 3: 0.9, 4: 0.75, 5: 0.5 };
-  const minimumShares = { 3: 0.8, 4: 0.6, 5: 0.4 };
-  const threshold = thresholds[difficulty];
-  const minimumCount = Math.ceil(pool.length * minimumShares[difficulty]);
-  const sortedByDifficulty = [...pool].sort((left, right) =>
-    (getRecentAccuracy(left) ?? 1) - (getRecentAccuracy(right) ?? 1)
-  );
-  const eligible = sortedByDifficulty.filter((entry) => (getRecentAccuracy(entry) ?? 1) <= threshold);
-  if (eligible.length >= minimumCount) return eligible;
-  return sortedByDifficulty.slice(0, minimumCount);
-}
-
-function pickWeightedEntry(entries) {
-  const weightedEntries = entries.map((entry) => {
-    const accuracy = getRecentAccuracy(entry);
-    const weight = accuracy !== null && accuracy < 0.5 ? 4 : accuracy !== null && accuracy < 0.9 ? 2 : 1;
-    return { entry, weight };
-  });
-  let choice = Math.random() * weightedEntries.reduce((sum, item) => sum + item.weight, 0);
-  for (const item of weightedEntries) {
-    choice -= item.weight;
-    if (choice < 0) return item.entry;
-  }
-  return weightedEntries[weightedEntries.length - 1].entry;
 }
 
 function recordAnswer(entry, isCorrect) {
@@ -2783,14 +2766,6 @@ function saveKanjiFromForm(event) {
     if (existingIndex >= 0) nextEntries[existingIndex] = record;
     else nextEntries.push(record);
     if (!persistKanjiCollection(nextEntries)) return;
-    if (existingIndex < 0) {
-      selectedKanji.add(record.character);
-      if (!saveKanjiSelection()) {
-        kanjiEditDialog.close();
-        refreshKanjiViews();
-        return;
-      }
-    }
     kanjiEditDialog.close();
     showKanjiFeedback(existingIndex < 0 ? `${record.character} a été ajouté.` : `${record.character} a été mis à jour.`);
     refreshKanjiViews();
@@ -2804,15 +2779,12 @@ function deleteKanji(character) {
   const nextEntries = kanjiEntries.filter((entry) => entry.character !== character);
   if (!persistKanjiCollection(nextEntries)) return;
   selectedManagementKanji.delete(character);
-  selectedKanji.delete(character);
   delete stats[character];
-  const selectionSaved = saveKanjiSelection();
   const statsSaved = saveStats();
   if (!statsSaved) {
     showKanjiFeedback("Kanji supprimé, mais ses anciennes statistiques n’ont pas pu être retirées du stockage local.", true);
     return;
   }
-  if (!selectionSaved) return;
   showKanjiFeedback(`${character} a été supprimé.`);
   refreshKanjiViews();
 }
@@ -2999,11 +2971,6 @@ async function importKanjiFile(file) {
     }
     if (!imported.length) throw new Error("Le fichier ne contient aucun kanji.");
     if (!persistKanjiCollection([...kanjiEntries, ...imported])) return;
-    for (const entry of imported) selectedKanji.add(entry.character);
-    if (!saveKanjiSelection()) {
-      refreshKanjiViews();
-      return;
-    }
     const skippedMessage = alreadyPresent.length
       ? ` ${alreadyPresent.length} déjà présent${alreadyPresent.length > 1 ? "s" : ""} ignoré${alreadyPresent.length > 1 ? "s" : ""}.`
       : "";
@@ -3109,9 +3076,18 @@ kanjiLabelFilters.addEventListener("change", (event) => {
 });
 document.addEventListener("click", (event) => {
   const currentDropdown = event.target.closest(".filter-dropdown");
-  reviewLabelDropdownOpen = false;
+  const keepReviewLabelMenuOpen = currentDropdown?.classList.contains("kanji-label-dropdown");
+  const activeKanjiLabelEditor = currentDropdown?.classList.contains("kanji-card-label-dropdown")
+    ? currentDropdown.querySelector("[data-kanji-label-trigger]")?.dataset.kanjiLabelTrigger
+    : null;
+  if (!keepReviewLabelMenuOpen) reviewLabelDropdownOpen = false;
+  if (!activeKanjiLabelEditor || activeKanjiLabelEditor !== openKanjiLabelEditor) openKanjiLabelEditor = null;
   for (const dropdown of document.querySelectorAll(".filter-dropdown")) {
-    if (dropdown === currentDropdown) continue;
+    if (dropdown === currentDropdown
+      || (keepReviewLabelMenuOpen && dropdown.classList.contains("kanji-label-dropdown"))
+      || (activeKanjiLabelEditor
+        && dropdown.classList.contains("kanji-card-label-dropdown")
+        && dropdown.querySelector("[data-kanji-label-trigger]")?.dataset.kanjiLabelTrigger === activeKanjiLabelEditor)) continue;
     const menu = dropdown.querySelector(".filter-dropdown-menu");
     const trigger = dropdown.querySelector(".filter-dropdown-trigger");
     if (menu) menu.hidden = true;
@@ -3121,6 +3097,7 @@ document.addEventListener("click", (event) => {
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
   reviewLabelDropdownOpen = false;
+  openKanjiLabelEditor = null;
   for (const dropdown of document.querySelectorAll(".filter-dropdown")) {
     const menu = dropdown.querySelector(".filter-dropdown-menu");
     const trigger = dropdown.querySelector(".filter-dropdown-trigger");
@@ -3132,18 +3109,62 @@ document.addEventListener("keydown", (event) => {
     }
   }
 });
+kanjiGrid.addEventListener("click", (event) => {
+  const trigger = event.target.closest("[data-kanji-label-trigger]");
+  if (!trigger) return;
+  event.stopPropagation();
+  const character = trigger.dataset.kanjiLabelTrigger;
+  openKanjiLabelEditor = openKanjiLabelEditor === character ? null : character;
+  reviewLabelDropdownOpen = false;
+  const dropdown = trigger.closest(".kanji-card-label-dropdown");
+  for (const otherDropdown of document.querySelectorAll(".filter-dropdown")) {
+    if (otherDropdown === dropdown) continue;
+    const menu = otherDropdown.querySelector(".filter-dropdown-menu");
+    const otherTrigger = otherDropdown.querySelector(".filter-dropdown-trigger");
+    if (menu) menu.hidden = true;
+    if (otherTrigger) otherTrigger.setAttribute("aria-expanded", "false");
+  }
+  const entry = kanjiEntries.find((item) => item.character === character);
+  if (!entry) return;
+  const updatedDropdown = createKanjiLabelEditor(entry);
+  dropdown.replaceWith(updatedDropdown);
+  if (openKanjiLabelEditor === character) {
+    updatedDropdown.querySelector("[data-kanji-label-association]")?.focus();
+  } else {
+    updatedDropdown.querySelector("[data-kanji-label-trigger]")?.focus();
+  }
+});
 kanjiGrid.addEventListener("change", (event) => {
   const control = event.target;
-  if (control.matches(".kanji-study-checkbox")) {
-    if (control.checked) selectedKanji.add(control.dataset.character);
-    else selectedKanji.delete(control.dataset.character);
-  } else return;
-  saveKanjiSelection();
-  renderKanjiReview();
-  if (document.querySelector("#quiz-view").hidden === false) resetQuizHistory();
+  if (!control.matches("[data-kanji-label-association]")) return;
+  const entry = kanjiEntries.find((item) => item.character === control.dataset.kanjiCharacter);
+  if (!entry) return;
+  const labelName = control.value;
+  const previousLabels = [...entry.labels];
+  entry.labels = control.checked
+    ? [...new Set([...entry.labels, labelName])]
+    : entry.labels.filter((label) => label !== labelName);
+  kanjiLabelEditFeedback.textContent = "";
+  kanjiLabelEditFeedback.classList.remove("is-error");
+  if (!saveKanjiData()) {
+    entry.labels = previousLabels;
+    kanjiLabelEditFeedback.textContent = "Les étiquettes n’ont pas pu être enregistrées sur cet appareil.";
+    kanjiLabelEditFeedback.classList.add("is-error");
+    renderKanjiReview();
+    [...kanjiGrid.querySelectorAll("[data-kanji-label-association]")]
+      .find((input) => input.dataset.kanjiCharacter === entry.character && input.value === labelName)
+      ?.focus();
+    return;
+  }
+  kanjiLabelEditFeedback.textContent = `${entry.character} : étiquettes mises à jour.`;
+  if (!getVisibleKanji().some((visibleEntry) => visibleEntry.character === entry.character)) {
+    openKanjiLabelEditor = null;
+  }
+  refreshKanjiViews();
+  const updatedInput = [...kanjiGrid.querySelectorAll("[data-kanji-label-association]")]
+    .find((input) => input.dataset.kanjiCharacter === entry.character && input.value === labelName);
+  (updatedInput || document.querySelector("#kanji-label-filter-trigger"))?.focus();
 });
-selectVisibleKanjiButton.addEventListener("click", () => updateVisibleKanjiSelection(true));
-clearVisibleKanjiButton.addEventListener("click", () => updateVisibleKanjiSelection(false));
 flashcard.addEventListener("click", () => {
   if (Date.now() < suppressFlashcardClickUntil) return;
   revealFlashcard();
@@ -3176,9 +3197,6 @@ quizScriptSelect.addEventListener("change", () => {
 quizFamilySelect.addEventListener("change", () =>
   handleGroupFilterChange(quizFamilySelect, resetQuizHistory)
 );
-quizDifficultySelect.addEventListener("change", () => {
-  resetQuizHistory();
-});
 exportStatsButton.addEventListener("click", exportStatsBackup);
 statsScriptSelect.addEventListener("change", () => {
   renderSingleDropdown(statsScriptSelect);
