@@ -724,7 +724,7 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
               <button class="help-toggle" type="button" aria-label="Afficher l’aide du quiz" aria-expanded="false" aria-controls="quiz-help">?</button>
             </div>
             <div class="help-popover" id="quiz-help" role="note" hidden>
-              <p>Chaque cycle présente tous les caractères du pool filtré une fois, dans un ordre mélangé sans biais. Un caractère ne revient donc qu’après le cycle complet, au-delà du délai minimal égal à la moitié du pool arrondie au supérieur. Si le pool ne contient qu’un caractère, sa répétition est inévitable.</p>
+              <p>Le pool reçoit un ordre mélangé équitable. Chaque fenêtre de n tirages présente chaque caractère une fois; le même ordre se répète donc à chaque cycle. La répétition la plus tôt est après n tirages, au-delà du délai minimal égal à la moitié du pool arrondie au supérieur. Si le pool ne contient qu’un caractère, sa répétition est inévitable.</p>
               <p class="quiz-privacy"><span aria-hidden="true">◉</span> Tes réponses sont enregistrées uniquement sur cet appareil.</p>
               <p class="quiz-card-foot"><span aria-hidden="true">⌘</span> Appuie sur Entrée pour vérifier ta réponse</p>
             </div>
@@ -1155,8 +1155,8 @@ let answered = false;
 let sessionCorrect = 0;
 let quizHistory = [];
 let quizHistoryIndex = -1;
-const quizCycle = { signature: "", remaining: [], lastKey: null };
-const flashcardCycle = { signature: "", remaining: [], lastKey: null };
+const quizCycle = { signature: "", remaining: [], iteration: 0, lastSeen: new Map() };
+const flashcardCycle = { signature: "", remaining: [], iteration: 0, lastSeen: new Map() };
 
 function loadStats() {
   try {
@@ -1342,45 +1342,145 @@ function getStudyEntryKey(entry) {
   return `${entry.script}\u0000${entry.kana}`;
 }
 
-function shuffleStudyKeys(keys, previousKey) {
-  if (keys.length < 2 || !keys.includes(previousKey)) return shuffleKeys(keys);
-
-  const firstOptions = keys.filter((key) => key !== previousKey);
-  const firstIndex = Math.floor(Math.random() * firstOptions.length);
-  const first = firstOptions[firstIndex];
-  const rest = keys.filter((key) => key !== first);
-  for (let index = rest.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
-    [rest[index], rest[swapIndex]] = [rest[swapIndex], rest[index]];
-  }
-  return [first, ...rest];
-}
-
-function shuffleKeys(keys) {
-  const shuffled = [...keys];
-  for (let index = shuffled.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
-    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
-  }
-  return shuffled;
-}
-
 function drawStudyEntry(pool, cycle) {
-  if (!pool.length) return null;
+  if (!pool.length) {
+    resetStudyCycle(cycle);
+    return null;
+  }
 
   const entries = new Map(pool.map((entry) => [getStudyEntryKey(entry), entry]));
   const keys = [...entries.keys()];
   const signature = [...keys].sort().join("\u0001");
   if (cycle.signature !== signature) {
-    cycle.signature = signature;
-    cycle.remaining = [];
+    resetStudyCycle(cycle, signature);
   }
   if (!cycle.remaining.length) {
-    cycle.remaining = shuffleStudyKeys(keys, cycle.lastKey);
+    cycle.remaining = [...keys];
   }
-  const key = cycle.remaining.shift();
-  cycle.lastKey = key;
+  // Full coverage in every sliding n-window requires a full n-step gap.
+  const minimumGap = keys.length;
+  const eligible = cycle.remaining.filter((key) => {
+    const lastSeen = cycle.lastSeen.get(key);
+    return lastSeen === undefined || cycle.iteration - lastSeen >= minimumGap;
+  });
+  if (!eligible.length) throw new Error("No study character is eligible for the current cycle.");
+  const key = eligible[Math.floor(Math.random() * eligible.length)];
+  cycle.remaining = cycle.remaining.filter((remainingKey) => remainingKey !== key);
+  cycle.lastSeen.set(key, cycle.iteration);
+  cycle.iteration += 1;
   return entries.get(key);
+}
+
+function resetStudyCycle(cycle, signature = "") {
+  cycle.signature = signature;
+  cycle.remaining = [];
+  cycle.iteration = 0;
+  cycle.lastSeen = new Map();
+}
+
+function runStudyCycleSelfTest() {
+  const poolSizes = [...Array.from({ length: 32 }, (_, index) => index + 1), 64, 256, 640, 854];
+  const originalRandom = Math.random;
+  let totalDraws = 0;
+  const seededRandom = (seed) => {
+    let state = seed >>> 0;
+    return () => {
+      state = (1664525 * state + 1013904223) >>> 0;
+      return state / 0x100000000;
+    };
+  };
+  const assert = (condition, message) => {
+    if (!condition) throw new Error(message);
+  };
+
+  try {
+    for (const size of poolSizes) {
+      for (let seed = 1; seed <= 20; seed += 1) {
+        Math.random = seededRandom(seed * (size + 1));
+        const pool = Array.from({ length: size }, (_, index) => ({
+          script: "kanji",
+          kana: `test-${index}`
+        }));
+        const cycle = { signature: "", remaining: [], iteration: 0, lastSeen: new Map() };
+        const previousAt = new Map();
+        const windowCounts = new Map();
+        const drawn = [];
+        const minimumGap = Math.ceil(size / 2);
+
+        for (let iteration = 0; iteration < size * 4; iteration += 1) {
+          const entry = drawStudyEntry(pool, cycle);
+          const key = getStudyEntryKey(entry);
+          drawn.push(key);
+          totalDraws += 1;
+          const previousIteration = previousAt.get(key);
+          assert(
+            previousIteration === undefined || iteration - previousIteration >= minimumGap,
+            `Pool ${size}, seed ${seed}: cooldown violation for ${key} at iteration ${iteration}.`
+          );
+          previousAt.set(key, iteration);
+
+          windowCounts.set(key, (windowCounts.get(key) || 0) + 1);
+          if (iteration >= size) {
+            const expired = drawn[iteration - size];
+            const count = windowCounts.get(expired);
+            if (count === 1) windowCounts.delete(expired);
+            else windowCounts.set(expired, count - 1);
+          }
+          if (iteration >= size - 1) {
+            assert(
+              windowCounts.size === size && [...windowCounts.values()].every((count) => count === 1),
+              `Pool ${size}, seed ${seed}: the window ending at ${iteration} is not a full cycle.`
+            );
+          }
+        }
+      }
+    }
+
+    Math.random = seededRandom(42);
+    const oldPool = [
+      { script: "kanji", kana: "shared-a" },
+      { script: "kanji", kana: "shared-b" },
+      { script: "kanji", kana: "old-only" }
+    ];
+    const newPool = [
+      { script: "kanji", kana: "shared-a" },
+      { script: "kanji", kana: "shared-b" },
+      { script: "kanji", kana: "new-a" },
+      { script: "kanji", kana: "new-b" }
+    ];
+    const cycle = { signature: "", remaining: [], iteration: 0, lastSeen: new Map() };
+    drawStudyEntry(oldPool, cycle);
+    drawStudyEntry(oldPool, cycle);
+    drawStudyEntry(newPool, cycle);
+    const newKeys = new Set(newPool.map(getStudyEntryKey));
+    assert(cycle.iteration === 1, "Pool change did not reset the iteration counter.");
+    assert(cycle.remaining.length === newPool.length - 1, "Pool change did not start a fresh cycle.");
+    assert(
+      cycle.lastSeen.size === 1 && [...cycle.lastSeen.keys()].every((key) => newKeys.has(key)),
+      "Pool change retained stale last-seen keys."
+    );
+
+    const emptyCycle = { signature: "", remaining: [], iteration: 0, lastSeen: new Map() };
+    drawStudyEntry(oldPool, emptyCycle);
+    drawStudyEntry([], emptyCycle);
+    assert(
+      emptyCycle.signature === "" && emptyCycle.iteration === 0
+        && emptyCycle.remaining.length === 0 && emptyCycle.lastSeen.size === 0,
+      "An empty pool did not reset the cycle history."
+    );
+    drawStudyEntry(newPool, emptyCycle);
+    assert(emptyCycle.iteration === 1 && emptyCycle.lastSeen.size === 1, "The cycle did not restart after an empty pool.");
+    return {
+      passed: true,
+      poolSizes,
+      seedsPerSize: 20,
+      totalDraws,
+      poolChangeReset: true,
+      emptyPoolReset: true
+    };
+  } finally {
+    Math.random = originalRandom;
+  }
 }
 
 function showKanjiFeedback(message, isError = false) {
@@ -2101,6 +2201,7 @@ function advanceFlashcard() {
   }
   const pool = getFlashcardPool();
   if (!pool.length) {
+    drawStudyEntry(pool, flashcardCycle);
     flashcardHistory = [];
     flashcardHistoryIndex = -1;
     renderFlashcard();
@@ -2173,6 +2274,7 @@ function setActiveScript(script) {
 function startFlashcardDeck() {
   const pool = getFlashcardPool();
   if (!pool.length) {
+    drawStudyEntry(pool, flashcardCycle);
     flashcardHistory = [];
     flashcardHistoryIndex = -1;
     renderFlashcard();
@@ -2195,6 +2297,7 @@ function nextQuestion() {
     [...quizFamilySelect.selectedOptions].map((option) => option.value)
   );
   if (!pool.length) {
+    drawStudyEntry(pool, quizCycle);
     currentEntry = null;
     document.querySelector("#quiz-empty").hidden = false;
     quizForm.hidden = true;
@@ -3272,6 +3375,20 @@ applyPreferences();
 renderReview();
 renderKanjiManagement();
 startFlashcardDeck();
+
+if (new URLSearchParams(window.location.search).get("study-cycle-test") === "1") {
+  const output = document.createElement("pre");
+  output.id = "study-cycle-test-results";
+  try {
+    window.studyCycleTestResult = runStudyCycleSelfTest();
+    document.body.dataset.studyCycleTest = "passed";
+  } catch (error) {
+    window.studyCycleTestResult = { passed: false, error: error.message };
+    document.body.dataset.studyCycleTest = "failed";
+  }
+  output.textContent = JSON.stringify(window.studyCycleTestResult, null, 2);
+  document.body.replaceChildren(output);
+}
 
 </script>
 </body>
