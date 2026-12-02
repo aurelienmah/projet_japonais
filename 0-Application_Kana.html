@@ -2823,31 +2823,61 @@ function renderQuizQuestion() {
   feedback.textContent = "";
   if (record.answered) {
     answerResultTitle.textContent = record.correct ? "Bien joué !" : "Pas tout à fait…";
-    const expectedAnswers = currentEntry.script === "kanji"
-      ? currentEntry.meanings
-      : [currentEntry.romaji];
-    let answerValue = expectedAnswers[0];
-    let answerPrefix = currentEntry.script === "kanji" ? "Sens attendu : " : "Prononciation attendue : ";
-    if (record.multipleChoice && record.choiceQuestion) {
-      answerValue = record.choiceQuestion.correctAnswer;
-      answerPrefix = `${({
-        translation: "Sens attendu",
-        on: "Lecture On’yomi attendue",
-        kun: "Lecture Kun’yomi attendue"
-      })[record.choiceQuestion.type] || "Réponse attendue"} : `;
-    } else if (currentEntry.script === "kanji") {
-      answerValue = expectedAnswers.find((expected) =>
-        normalizeQuizAnswer(expected) === normalizeQuizAnswer(record.answer)
-      ) || expectedAnswers.find((expected) => isWithinSingleTypo(expected, record.answer)) || expectedAnswers[0];
+    answerResultReading.replaceChildren();
+    const appendValue = (value, group, targetGroup, targetValue, highlighted) => {
+      const span = document.createElement("span");
+      const isTarget = !highlighted && group === targetGroup && value === targetValue;
+      span.textContent = value;
+      if (isTarget) span.className = `answer-result-value ${record.correct ? "is-correct" : "is-incorrect"}`;
+      answerResultReading.append(span);
+      return highlighted || isTarget;
+    };
+    if (currentEntry.script === "kanji") {
+      let targetGroup = "meaning";
+      let targetValue = currentEntry.meanings[0];
+      if (record.multipleChoice && record.choiceQuestion) {
+        targetGroup = record.choiceQuestion.type === "on"
+          ? "on"
+          : record.choiceQuestion.type === "kun" ? "kun" : "meaning";
+        targetValue = record.choiceQuestion.correctAnswer;
+      } else if (record.correct) {
+        targetValue = currentEntry.meanings.find((meaning) =>
+          normalizeQuizAnswer(meaning) === normalizeQuizAnswer(record.answer)
+        ) || currentEntry.meanings.find((meaning) => isWithinSingleTypo(meaning, record.answer)) || targetValue;
+      }
+      answerResultReading.append(document.createTextNode(`${currentEntry.kana} peut signifier : `));
+      let highlighted = false;
+      currentEntry.meanings.forEach((meaning, index) => {
+        if (index) answerResultReading.append(document.createTextNode(", "));
+        highlighted = appendValue(meaning, "meaning", targetGroup, targetValue, highlighted);
+      });
+      answerResultReading.append(document.createTextNode(". On’yomi : "));
+      if (currentEntry.onYomi.length) {
+        currentEntry.onYomi.forEach((reading, index) => {
+          if (index) answerResultReading.append(document.createTextNode("・"));
+          highlighted = appendValue(reading, "on", targetGroup, targetValue, highlighted);
+        });
+      } else {
+        answerResultReading.append(document.createTextNode("—"));
+      }
+      answerResultReading.append(document.createTextNode(" ; Kun’yomi : "));
+      if (currentEntry.kunYomi.length) {
+        currentEntry.kunYomi.forEach((reading, index) => {
+          if (index) answerResultReading.append(document.createTextNode("・"));
+          highlighted = appendValue(reading, "kun", targetGroup, targetValue, highlighted);
+        });
+      } else {
+        answerResultReading.append(document.createTextNode("—"));
+      }
+      answerResultReading.append(document.createTextNode(record.saved
+        ? "."
+        : ". Les statistiques n’ont pas pu être enregistrées."));
+    } else {
+      const scriptName = currentEntry.script === "hiragana" ? "Hiragana" : "Katakana";
+      answerResultReading.append(document.createTextNode(`${currentEntry.kana} (${scriptName}) se prononce « `));
+      appendValue(currentEntry.romaji, "romaji", "romaji", currentEntry.romaji, false);
+      answerResultReading.append(document.createTextNode(` » en romaji.${record.saved ? "" : " Les statistiques n’ont pas pu être enregistrées."}`));
     }
-    const answerSpan = document.createElement("span");
-    answerSpan.className = `answer-result-value ${record.correct ? "is-correct" : "is-incorrect"}`;
-    answerSpan.textContent = answerValue;
-    answerResultReading.replaceChildren(
-      document.createTextNode(answerPrefix),
-      answerSpan,
-      document.createTextNode(record.saved ? "." : ". Les statistiques n’ont pas pu être enregistrées.")
-    );
     const matchingEntries = record.correct || currentEntry.script === "kanji" ? [] : allEntries.filter((entry) =>
       entry.script === currentEntry.script
       && entry.romaji === record.answer.toLocaleLowerCase("fr")
