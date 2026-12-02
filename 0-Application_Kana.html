@@ -109,6 +109,11 @@ html[data-fixed-view="true"], html[data-fixed-view="true"] body, html[data-fixed
 .quiz-choice:has(input:disabled) { cursor: default; }
 .quiz-choice.is-correct { border-color: #76b18d; background: #eaf6ed; }
 .quiz-choice.is-incorrect { border-color: #d78a83; background: #fff0ef; }
+.quiz-distractor-meanings { width: 100%; max-width: 590px; margin: 10px auto 0; color: var(--muted); font-size: 9px; line-height: 1.4; }
+.quiz-distractor-meanings > p { margin: 0 0 5px; font-weight: 700; }
+.quiz-distractor-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.quiz-distractor-item { min-width: 0; overflow-wrap: anywhere; }
+.quiz-distractor-item strong { color: var(--ink); }
 #flashcards-view:not([hidden]), #quiz-view:not([hidden]) { display: flex; height: calc(var(--available-viewport-height, 100dvh) - 104px); min-height: 0; flex-direction: column; overflow: hidden; }
 #home-view:not([hidden]) { height: calc(var(--available-viewport-height, 100dvh) - 104px); overflow: hidden; }
 .page-intro { margin: 20px 0 0; }
@@ -562,6 +567,9 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
   .answer-control .button { min-height: 34px; }
   .answer-feedback { min-height: 15px; margin-top: 5px; font-size: 9px; }
   .answer-result { font-size: 10px; }
+  .quiz-distractor-meanings { max-width: 590px; margin-top: 5px; font-size: 8px; line-height: 1.25; }
+  .quiz-distractor-meanings > p { margin-bottom: 3px; }
+  .quiz-distractor-grid { gap: 4px; }
   .stats-cards { grid-template-columns: 1fr; gap: 8px; margin-top: 21px; }
   .backup-panel { align-items: stretch; padding: 14px; }
   .backup-actions { display: grid; grid-template-columns: 1fr; }
@@ -584,6 +592,25 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
   .daily-kanji-meanings { font-size: 17px; }
   .daily-kanji-readings { gap: 2px; font-size: 9px; }
   .daily-kanji-meta { margin-top: 4px; font-size: 8px; }
+  #quiz-view .page-intro { display: none; }
+  #quiz-view .compact-intro-row { justify-content: flex-end; margin-top: 4px; }
+  .quiz-toolbar { gap: 5px; margin-top: 4px; }
+  .quiz-mode-filter { grid-column: auto; }
+  .quiz-session-score { grid-column: 2; align-self: end; }
+  .quiz-toolbar select, .quiz-toolbar .filter-dropdown-trigger { min-height: 32px; padding-top: 5px; padding-bottom: 5px; }
+  .quiz-card { margin-top: 5px; padding: 8px 9px 6px; }
+  .quiz-card-top { gap: 5px; }
+  .quiz-previous { min-height: 28px; padding: 0 6px; }
+  .quiz-prompt { gap: 1px; padding: 0 0 4px; }
+  .quiz-glyph { font-size: clamp(40px, 11vw, 50px); }
+  .answer-result { gap: 3px; padding: 3px 0 1px; }
+  .answer-result-reading { font-size: 8px; line-height: 1.2; }
+  .answer-result .button { min-height: 30px; }
+  .quiz-choices { gap: 4px; }
+  .quiz-choice { min-height: 34px; padding: 6px 9px; }
+  .quiz-distractor-meanings { margin-top: 3px; font-size: 7px; line-height: 1.15; }
+  .quiz-distractor-meanings > p { margin-bottom: 2px; }
+  .quiz-distractor-grid { gap: 2px; }
 }
 
 @media (max-width: 380px) and (max-height: 500px) {
@@ -596,6 +623,20 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
   .daily-kanji-meanings { font-size: 15px; line-height: 1.2; }
   .daily-kanji-readings { gap: 1px; font-size: 8px; line-height: 1.3; }
   .daily-kanji-meta { font-size: 7px; line-height: 1.35; }
+  #quiz-view .quiz-toolbar { gap: 3px; margin-top: 0; }
+  #quiz-view .quiz-filter { gap: 2px; }
+  #quiz-view .quiz-toolbar select, #quiz-view .quiz-toolbar .filter-dropdown-trigger { min-height: 28px; padding-top: 3px; padding-bottom: 3px; }
+  #quiz-view .quiz-card { margin-top: 1px; padding-top: 6px; padding-bottom: 4px; }
+  #quiz-view .quiz-distractor-meanings { margin-top: 1px; }
+  .quiz-card-top .quiz-pill { font-size: 7px; }
+  .quiz-previous { font-size: 8px; }
+  .quiz-prompt { padding-bottom: 2px; }
+  .quiz-glyph { font-size: 36px; }
+  .quiz-choices { gap: 2px; }
+  .quiz-choice { min-height: 24px; padding: 2px 7px; }
+  .quiz-choice input { width: 14px; height: 14px; }
+  .answer-result-reading { max-height: 29px; overflow: hidden; }
+  .quiz-distractor-meanings { font-size: 6px; }
 }
 
 </style>
@@ -884,6 +925,10 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
               <span class="answer-result-match" id="answer-result-match" hidden></span>
               <button class="button button-primary" id="next-question" type="button">Suivant <svg class="button-arrow" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
             </div>
+          </div>
+          <div class="quiz-distractor-meanings" id="quiz-distractor-meanings" aria-live="polite" hidden>
+            <p>Signification des autres réponses</p>
+            <div class="quiz-distractor-grid" id="quiz-distractor-grid"></div>
           </div>
         </section>
 
@@ -1188,6 +1233,8 @@ const answerLabel = document.querySelector("#answer-label");
 const quizModeSelect = document.querySelector("#quiz-mode");
 const quizModeFilter = document.querySelector("#quiz-mode-filter");
 const quizChoices = document.querySelector("#quiz-choices");
+const quizDistractorMeanings = document.querySelector("#quiz-distractor-meanings");
+const quizDistractorGrid = document.querySelector("#quiz-distractor-grid");
 const quizEmpty = document.querySelector("#quiz-empty");
 const exportStatsButton = document.querySelector("#export-stats");
 const statsScriptSelect = document.querySelector("#stats-script");
@@ -1856,16 +1903,18 @@ function getDailyEligibleLevels(levelCoverage) {
   return [3];
 }
 
-function chooseDailyKanji(today, history, entries, statReader = getEntryStats, random = Math.random) {
-  const levelCoverage = {};
-  for (const level of [3, 4, 5]) {
-    const levelEntries = entries.filter((entry) => entry.level === level);
-    const mastered = levelEntries.filter((entry) => statReader(entry).correct > 0).length;
-    levelCoverage[level] = {
-      total: levelEntries.length,
-      mastered,
-      rate: levelEntries.length ? mastered / levelEntries.length : 0
-    };
+function chooseDailyKanji(today, history, entries, statReader = getEntryStats, random = Math.random, coverageSnapshot = null) {
+  const levelCoverage = coverageSnapshot || {};
+  if (!coverageSnapshot) {
+    for (const level of [3, 4, 5]) {
+      const levelEntries = entries.filter((entry) => entry.level === level);
+      const mastered = levelEntries.filter((entry) => statReader(entry).correct > 0).length;
+      levelCoverage[level] = {
+        total: levelEntries.length,
+        mastered,
+        rate: levelEntries.length ? mastered / levelEntries.length : 0
+      };
+    }
   }
 
   const eligibleLevels = getDailyEligibleLevels(levelCoverage);
@@ -1920,21 +1969,41 @@ function getOrCreateDailyKanjiRecord(today = getLocalDateKey()) {
     const level = todaysRecord.entry && todaysRecord.entry.level;
     const coverage = todaysRecord.snapshot.levelCoverage;
     const eligibleLevels = coverage ? getDailyEligibleLevels(coverage) : null;
-    if (level && eligibleLevels && !eligibleLevels.includes(level)) {
+    const pendingLegacyMigration = !level
+      && todaysRecord.snapshot.migration
+      && !todaysRecord.snapshot.migration.replacementAttempted
+      && typeof todaysRecord.snapshot.migration.invalidatedCharacter === "string";
+    if ((level && eligibleLevels && !eligibleLevels.includes(level)) || pendingLegacyMigration) {
+      const invalidatedCharacter = todaysRecord.character || todaysRecord.snapshot.migration.invalidatedCharacter;
       const servedCharacters = [...new Set([
-        todaysRecord.character,
+        invalidatedCharacter,
         ...(Array.isArray(todaysRecord.servedCharacters) ? todaysRecord.servedCharacters : [])
       ].filter((character) => typeof character === "string"))];
+      const replacementHistory = history.map((record) => record === todaysRecord
+        ? { ...record, servedCharacters }
+        : record);
+      const replacement = chooseDailyKanji(
+        today,
+        replacementHistory,
+        getKanjiLearningEntries(),
+        getEntryStats,
+        Math.random,
+        coverage
+      );
       const migratedRecord = {
-        ...todaysRecord,
-        character: null,
-        entry: null,
-        servedCharacters,
+        ...replacement,
+        servedCharacters: [...new Set([
+          ...servedCharacters,
+          ...(Array.isArray(replacement.servedCharacters) ? replacement.servedCharacters : [])
+        ])],
         snapshot: {
-          ...todaysRecord.snapshot,
-          eligibleLevels,
+          ...replacement.snapshot,
+          levelCoverage: coverage || replacement.snapshot.levelCoverage,
+          eligibleLevels: eligibleLevels || replacement.snapshot.eligibleLevels,
           migration: {
-            invalidatedCharacter: todaysRecord.character,
+            invalidatedCharacter,
+            replacementAttempted: true,
+            replacementCharacter: replacement.character,
             reason: "Le niveau de cette carte n’est plus le niveau courant."
           }
         }
@@ -1969,7 +2038,7 @@ function renderDailyKanji() {
     dailyKanjiMeta.hidden = true;
     dailyKanjiEmpty.hidden = false;
     dailyKanjiEmpty.textContent = record.snapshot.migration
-      ? "La carte enregistrée aujourd’hui appartient à un niveau qui n’est plus actif. Les statistiques d’origine et la pause de 20 jours sont conservées; aucun nouveau choix n’est fait avant demain."
+      ? "Aucun autre kanji n’est disponible dans le niveau courant sans enfreindre la pause de 20 jours. Les statistiques d’origine et l’historique sont conservés; un nouveau choix sera fait demain."
       : `Aucun kanji faible n’est disponible aujourd’hui sans enfreindre la pause de 20 jours. Le niveau courant est N${record.snapshot.eligibleLevels.join(" et N") || "—"}; le résultat du jour est conservé.`;
     if (!persisted) dailyKanjiEmpty.textContent += " Impossible d’enregistrer ce résultat sur cet appareil.";
     return;
@@ -2690,6 +2759,32 @@ function renderQuizQuestion() {
   quizModeFilter.hidden = !["all", "kanji"].includes(quizScriptSelect.value);
   quizForm.hidden = record.answered;
   answerResult.hidden = !record.answered;
+  quizDistractorGrid.replaceChildren();
+  const distractorEntries = record.answered && record.multipleChoice
+    ? [...new Map(record.choiceQuestion.choices
+      .filter((choice) => !choice.correct && choice.sourceEntry)
+      .map((choice) => [getStudyEntryKey(choice.sourceEntry), choice])).values()]
+    : [];
+  quizDistractorMeanings.hidden = distractorEntries.length !== 3;
+  if (distractorEntries.length === 3) {
+    const displayedMeanings = new Set();
+    for (const choice of distractorEntries) {
+      const item = document.createElement("div");
+      item.className = "quiz-distractor-item";
+      const label = document.createElement("strong");
+      label.textContent = `${choice.value} · ${choice.sourceEntry.kana} : `;
+      const meanings = [...new Set(choice.sourceEntry.meanings
+        .map((meaning) => meaning.trim())
+        .filter((meaning) => {
+          const normalized = normalizeQuizAnswer(meaning);
+          if (!normalized || displayedMeanings.has(normalized)) return false;
+          displayedMeanings.add(normalized);
+          return true;
+        }))];
+      item.append(label, document.createTextNode(meanings.join(", ") || "sens déjà indiqué"));
+      quizDistractorGrid.append(item);
+    }
+  }
   previousQuestionButton.disabled = quizHistoryIndex <= 0;
   feedback.className = "answer-feedback";
   feedback.textContent = "";
@@ -2844,19 +2939,42 @@ function createKanjiChoiceQuestion(entry, pool) {
     const correctValues = [...new Set(type.getValues(entry).filter(Boolean))];
     if (!correctValues.length) continue;
     const acceptedAnswers = new Set(correctValues.map(normalizeQuizAnswer));
-    const distractorsByAnswer = new Map();
+    const candidates = [];
+    const seenCandidates = new Set();
     for (const candidate of pool) {
       if (candidate.script !== "kanji" || getStudyEntryKey(candidate) === targetKey) continue;
-      for (const value of type.getValues(candidate)) {
-        const normalized = normalizeQuizAnswer(value);
-        if (normalized && !acceptedAnswers.has(normalized) && !distractorsByAnswer.has(normalized)) {
-          distractorsByAnswer.set(normalized, value);
-        }
-      }
+      const candidateKey = getStudyEntryKey(candidate);
+      if (seenCandidates.has(candidateKey)) continue;
+      seenCandidates.add(candidateKey);
+      const values = [...new Map(type.getValues(candidate)
+        .map((value) => [normalizeQuizAnswer(value), value])
+        .filter(([normalized]) => normalized && !acceptedAnswers.has(normalized))).values()];
+      const meanings = [...new Set(candidate.meanings.map((meaning) => meaning.trim()).filter(Boolean))];
+      if (values.length && meanings.length) candidates.push({ entry: candidate, values, meanings });
     }
-    const distractors = [...distractorsByAnswer.values()];
-    if (distractors.length >= 3) {
-      possibleQuestions.push({ type, correctValues, distractors });
+    const selectedDistractors = [];
+    const usedAnswers = new Set();
+    const usedMeanings = new Set();
+    for (const candidate of shuffleOptions(candidates)) {
+      const value = shuffleOptions(candidate.values)
+        .find((candidateValue) => !usedAnswers.has(normalizeQuizAnswer(candidateValue)));
+      const uniqueMeanings = candidate.meanings.filter((meaning) => !usedMeanings.has(normalizeQuizAnswer(meaning)));
+      if (!value || !uniqueMeanings.length) continue;
+      usedAnswers.add(normalizeQuizAnswer(value));
+      for (const meaning of uniqueMeanings) usedMeanings.add(normalizeQuizAnswer(meaning));
+      selectedDistractors.push({
+        value,
+        correct: false,
+        sourceEntry: {
+          kana: candidate.entry.kana,
+          script: candidate.entry.script,
+          meanings: uniqueMeanings
+        }
+      });
+      if (selectedDistractors.length === 3) break;
+    }
+    if (selectedDistractors.length === 3) {
+      possibleQuestions.push({ type, correctValues, distractors: selectedDistractors });
     }
   }
 
@@ -2865,7 +2983,7 @@ function createKanjiChoiceQuestion(entry, pool) {
   const correctAnswer = selected.correctValues[Math.floor(Math.random() * selected.correctValues.length)];
   const choices = shuffleOptions([
     { value: correctAnswer, correct: true },
-    ...shuffleOptions(selected.distractors).slice(0, 3).map((value) => ({ value, correct: false }))
+    ...selected.distractors
   ]);
   return { type: selected.type.key, prompt: selected.type.label, correctAnswer, choices };
 }
