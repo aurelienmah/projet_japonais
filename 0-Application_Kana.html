@@ -410,6 +410,7 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
 [data-theme="dark"] .quiz-choice,
 [data-theme="dark"] .daily-kanji-character,
 [data-theme="dark"] .button-quiet { color: var(--ink); background-color: #26332b; border-color: var(--line); }
+[data-theme="dark"] .daily-kanji-card { background: linear-gradient(145deg, #202a24, #1b251f); border-color: var(--line); }
 [data-theme="dark"] .quiz-choice:has(input:checked) { background: #293d30; }
 [data-theme="dark"] .quiz-choice.is-correct { background: #244333; }
 [data-theme="dark"] .quiz-choice.is-incorrect { background: #492d2b; }
@@ -641,11 +642,18 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
         </header>
 
         <section class="page-view" id="home-view">
-          <div class="page-heading">
-            <div>
+          <div class="help-context">
+            <div class="page-heading">
+              <div>
               <p class="eyebrow">ACCUEIL</p>
-              <h1>Un kanji chaque jour</h1>
-              <p class="intro">Une petite étape pour consolider tes connaissances, à ton rythme.</p>
+                <p class="intro">Une petite étape pour consolider tes connaissances, à ton rythme.</p>
+              </div>
+              <button class="help-toggle" type="button" aria-label="Afficher l’aide du kanji du jour" aria-expanded="false" aria-controls="daily-kanji-help">?</button>
+            </div>
+            <div class="help-popover" id="daily-kanji-help" role="note" hidden>
+              <p>Le kanji est choisi parmi ceux dont le taux de réussite personnel est inférieur ou égal à 70 %; sans réponse, ce taux vaut 0 %.</p>
+              <p>Le niveau courant est exclusif : N3 jusqu’à 70 % de couverture maîtrisée, puis N4 jusqu’à 70 %, puis N5. La couverture maîtrisée correspond à la part des kanji du niveau ayant au moins une bonne réponse.</p>
+              <p>Le choix et les statistiques utilisées sont conservés à la première ouverture du jour. Un kanji déjà affiché ne revient pas pendant les 20 jours suivants.</p>
             </div>
           </div>
           <article class="daily-kanji-card" id="daily-kanji-card" aria-labelledby="daily-kanji-title" hidden>
@@ -662,7 +670,6 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
             </div>
           </article>
           <p class="daily-kanji-empty" id="daily-kanji-empty" role="status" aria-live="polite" hidden></p>
-          <p class="daily-kanji-meta">Le kanji est choisi parmi ceux dont le taux de réussite est d’au plus 70 % (sans réponse compte comme 0 %). Les niveaux se débloquent progressivement selon ta couverture; un kanji affiché ne revient pas pendant les 20 jours suivants.</p>
         </section>
 
         <section class="page-view" id="review-view" hidden>
@@ -1811,6 +1818,15 @@ function getDailyKanjiState() {
   }
 }
 
+function getDailyEligibleLevels(levelCoverage) {
+  const coverageRate = (level) => Number.isFinite(levelCoverage?.[level]?.rate)
+    ? levelCoverage[level].rate
+    : 0;
+  if (coverageRate(3) < 0.7) return [3];
+  if (coverageRate(4) < 0.7) return [4];
+  return [5];
+}
+
 function chooseDailyKanji(today, history, entries, statReader = getEntryStats, random = Math.random) {
   const levelCoverage = {};
   for (const level of [3, 4, 5]) {
@@ -1823,16 +1839,13 @@ function chooseDailyKanji(today, history, entries, statReader = getEntryStats, r
     };
   }
 
-  const eligibleLevels = levelCoverage[3].rate < 0.7
-    ? [3]
-    : levelCoverage[4].rate < 0.7
-      ? [3, 4]
-      : [3, 4, 5];
+  const eligibleLevels = getDailyEligibleLevels(levelCoverage);
   const todayNumber = dateKeyToDayNumber(today);
   const recentCharacters = new Set(history.filter((record) => {
     const recordNumber = dateKeyToDayNumber(record.date);
-    return record.character && recordNumber !== null && Math.abs(todayNumber - recordNumber) <= 20;
-  }).map((record) => record.character));
+    return (record.character || (Array.isArray(record.servedCharacters) && record.servedCharacters.length))
+      && recordNumber !== null && Math.abs(todayNumber - recordNumber) <= 20;
+  }).flatMap((record) => [record.character, ...(Array.isArray(record.servedCharacters) ? record.servedCharacters : [])]));
   const candidates = entries.filter((entry) => {
     if (!eligibleLevels.includes(entry.level) || recentCharacters.has(entry.character)) return false;
     const result = statReader(entry);
@@ -1866,14 +1879,48 @@ function chooseDailyKanji(today, history, entries, statReader = getEntryStats, r
       successRate: attempts ? result.correct / attempts : 0,
       correct: result.correct,
       wrong: result.wrong
-    }
+    },
+    servedCharacters: [chosen.character]
   };
 }
 
 function getOrCreateDailyKanjiRecord(today = getLocalDateKey()) {
   const history = getDailyKanjiState();
   const todaysRecord = history.find((record) => record.date === today);
-  if (todaysRecord) return { record: todaysRecord, persisted: true };
+  if (todaysRecord) {
+    const level = todaysRecord.entry && todaysRecord.entry.level;
+    const coverage = todaysRecord.snapshot.levelCoverage;
+    const eligibleLevels = coverage ? getDailyEligibleLevels(coverage) : null;
+    if (level && eligibleLevels && !eligibleLevels.includes(level)) {
+      const servedCharacters = [...new Set([
+        todaysRecord.character,
+        ...(Array.isArray(todaysRecord.servedCharacters) ? todaysRecord.servedCharacters : [])
+      ].filter((character) => typeof character === "string"))];
+      const migratedRecord = {
+        ...todaysRecord,
+        character: null,
+        entry: null,
+        servedCharacters,
+        snapshot: {
+          ...todaysRecord.snapshot,
+          eligibleLevels,
+          migration: {
+            invalidatedCharacter: todaysRecord.character,
+            reason: "Le niveau de cette carte n’est plus le niveau courant."
+          }
+        }
+      };
+      const nextHistory = history.map((record) => record === todaysRecord ? migratedRecord : record);
+      try {
+        localStorage.setItem(dailyKanjiStorageKey, JSON.stringify({ version: 1, days: nextHistory }));
+        return { record: migratedRecord, persisted: true };
+      } catch (error) {
+        console.error("Impossible de migrer le kanji du jour.", error);
+        return { record: migratedRecord, persisted: false };
+      }
+    }
+    return { record: todaysRecord, persisted: true };
+  }
 
   const record = chooseDailyKanji(today, history, getKanjiLearningEntries());
   const nextHistory = [...history, record];
@@ -1891,7 +1938,9 @@ function renderDailyKanji() {
   if (!record.character || !record.entry) {
     dailyKanjiCard.hidden = true;
     dailyKanjiEmpty.hidden = false;
-    dailyKanjiEmpty.textContent = `Aucun kanji faible n’est disponible aujourd’hui sans enfreindre la pause de 20 jours. Les niveaux éligibles sont N${record.snapshot.eligibleLevels.join(" et N") || "—"}; le choix du jour est conservé.`;
+    dailyKanjiEmpty.textContent = record.snapshot.migration
+      ? "La carte enregistrée aujourd’hui appartient à un niveau qui n’est plus actif. Les statistiques d’origine et la pause de 20 jours sont conservées; aucun nouveau choix n’est fait avant demain."
+      : `Aucun kanji faible n’est disponible aujourd’hui sans enfreindre la pause de 20 jours. Le niveau courant est N${record.snapshot.eligibleLevels.join(" et N") || "—"}; le résultat du jour est conservé.`;
     if (!persisted) dailyKanjiEmpty.textContent += " Impossible d’enregistrer ce résultat sur cet appareil.";
     return;
   }
@@ -1907,7 +1956,10 @@ function renderDailyKanji() {
   dailyKanjiMeanings.textContent = entry.meanings.join(" · ");
   dailyKanjiOn.textContent = entry.onYomi.join(" ・ ") || "—";
   dailyKanjiKun.textContent = entry.kunYomi.join(" ・ ") || "—";
-  dailyKanjiMeta.textContent = `Réussite au premier affichage : ${success} % (${record.snapshot.correct} bonnes réponses sur ${record.snapshot.correct + record.snapshot.wrong}). Couverture maîtrisée : N3 ${Math.round(coverage[3].rate * 100)} %, N4 ${Math.round(coverage[4].rate * 100)} %.${persisted ? "" : " Le choix n’a pas pu être enregistré localement."}`;
+  const coverageSummary = [3, 4, 5]
+    .map((level) => `N${level} ${Math.round((coverage[level]?.rate || 0) * 100)} %`)
+    .join(", ");
+  dailyKanjiMeta.textContent = `Réussite au premier affichage : ${success} % (${record.snapshot.correct} bonnes réponses sur ${record.snapshot.correct + record.snapshot.wrong}). Couverture maîtrisée : ${coverageSummary}.${persisted ? "" : " Le choix n’a pas pu être enregistré localement."}`;
 }
 
 function romanizeKana(reading) {
