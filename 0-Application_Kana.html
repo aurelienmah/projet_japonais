@@ -82,14 +82,33 @@ html[data-fixed-view="true"], html[data-fixed-view="true"] body, html[data-fixed
 .settings-button { order: 2; display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; margin-left: auto; border: 1px solid #e3e8e1; border-radius: 10px; color: #64736a; background: #fff; font-size: 17px; }
 .breadcrumb { order: 1; }
 .settings-button:hover, .settings-button[aria-expanded="true"] { color: var(--green-dark); background: var(--green-pale); }
-.settings-panel { position: absolute; z-index: 5; top: 61px; right: 0; width: min(320px, calc(100vw - 36px)); padding: 17px; border: 1px solid var(--line); border-radius: 13px; background: #fff; box-shadow: 0 16px 40px #27302a24; }
+.settings-panel { position: absolute; z-index: 5; top: 61px; right: 0; width: min(320px, calc(100vw - 36px)); max-height: min(560px, calc(100vh - 80px)); overflow-y: auto; padding: 17px; border: 1px solid var(--line); border-radius: 13px; background: #fff; box-shadow: 0 16px 40px #27302a24; }
 .settings-panel h2 { margin: 0 0 13px; font-size: 14px; }
 .setting-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #eef0eb; color: #4f5d55; font-size: 11px; font-weight: 600; }
 .setting-option input { width: 17px; height: 17px; accent-color: var(--green); }
 .settings-note { margin: 8px 0 0; color: #78847c; font-size: 10px; line-height: 1.55; }
+.settings-management-link { display: flex; width: 100%; align-items: center; gap: 9px; margin-top: 13px; padding: 11px 0 0; border: 0; border-top: 1px solid #eef0eb; color: var(--green-dark); background: transparent; text-align: left; font-size: 11px; font-weight: 700; }
+.settings-management-link:hover { color: var(--green); }
 .progress-legend { display: flex; align-items: center; gap: 8px; margin-top: 11px; color: #77837b; font-size: 9px; }
 .progress-legend-swatch { width: 72px; height: 9px; border-radius: 10px; background: linear-gradient(90deg, hsl(0 60% 75%), hsl(60 58% 76%), hsl(120 52% 73%)); }
 .page-view { max-width: 940px; margin: 0 auto; }
+.daily-kanji-card { display: grid; grid-template-columns: minmax(140px, .75fr) minmax(0, 1.25fr); gap: 28px; align-items: center; max-width: 780px; margin: 25px auto 0; padding: clamp(24px, 5vw, 46px); border: 1px solid #e1eaf4; border-radius: 24px; background: linear-gradient(145deg, #f8fbff, #edf4fd); box-shadow: 0 18px 48px #27302a0d; }
+.daily-kanji-character { display: grid; min-height: 220px; place-items: center; border: 1px solid #dfeaf7; border-radius: 18px; color: #477dbb; background: #fff; font-family: var(--serif); font-size: clamp(112px, 18vw, 190px); line-height: 1; }
+.daily-kanji-details { display: grid; gap: 13px; }
+.daily-kanji-details h2 { margin: 0; font-size: 20px; }
+.daily-kanji-meanings { margin: 0; color: var(--ink); font-size: clamp(18px, 2.4vw, 25px); font-weight: 700; line-height: 1.4; }
+.daily-kanji-readings { display: grid; gap: 7px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.daily-kanji-readings strong { color: var(--ink); }
+.daily-kanji-meta { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.daily-kanji-empty { max-width: 780px; margin: 25px auto 0; padding: 24px; border: 1px dashed #cfd9e5; border-radius: 16px; color: var(--muted); background: var(--paper); line-height: 1.65; }
+.quiz-mode-filter { min-width: 140px; }
+.quiz-choices { display: grid; gap: 8px; }
+.quiz-choice { display: flex; min-height: 42px; align-items: center; gap: 11px; padding: 9px 12px; border: 1px solid #e1e6df; border-radius: 9px; color: var(--ink); background: #fff; font-size: 13px; cursor: pointer; }
+.quiz-choice:has(input:checked) { border-color: #83b99a; background: #f0f8f2; box-shadow: 0 0 0 1px #b9d8c3; }
+.quiz-choice input { width: 17px; height: 17px; flex: 0 0 auto; accent-color: var(--green); }
+.quiz-choice:has(input:disabled) { cursor: default; }
+.quiz-choice.is-correct { border-color: #76b18d; background: #eaf6ed; }
+.quiz-choice.is-incorrect { border-color: #d78a83; background: #fff0ef; }
 #flashcards-view:not([hidden]), #quiz-view:not([hidden]) { display: flex; height: calc(var(--available-viewport-height, 100dvh) - 104px); min-height: 0; flex-direction: column; overflow: hidden; }
 .page-intro { margin: 20px 0 0; }
 .compact-intro-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-top: 20px; }
@@ -368,6 +387,8 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
 [data-theme="dark"] .main-content { background: var(--canvas); color: var(--ink); }
 [data-theme="dark"] .sidebar,
 [data-theme="dark"] .settings-panel,
+[data-theme="dark"] .daily-kanji-card,
+[data-theme="dark"] .daily-kanji-empty,
 [data-theme="dark"] .kana-family,
 [data-theme="dark"] .script-tab,
 [data-theme="dark"] .flashcard,
@@ -386,7 +407,12 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
 [data-theme="dark"] .flashcard-filter select,
 [data-theme="dark"] .quiz-toolbar select,
 [data-theme="dark"] .answer-control input,
+[data-theme="dark"] .quiz-choice,
+[data-theme="dark"] .daily-kanji-character,
 [data-theme="dark"] .button-quiet { color: var(--ink); background-color: #26332b; border-color: var(--line); }
+[data-theme="dark"] .quiz-choice:has(input:checked) { background: #293d30; }
+[data-theme="dark"] .quiz-choice.is-correct { background: #244333; }
+[data-theme="dark"] .quiz-choice.is-incorrect { background: #492d2b; }
 [data-theme="dark"] .confirmation-dialog { color: var(--ink); background: var(--paper); border-color: var(--line); }
 [data-theme="dark"] .confirmation-dialog .confirmation-warning { color: #f1a29a; }
 [data-theme="dark"] .nav-item { color: #aab8ae; }
@@ -401,7 +427,8 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
 [data-theme="dark"] .flashcard-correspondence { color: var(--muted); }
 [data-theme="dark"] .topbar,
 [data-theme="dark"] .main-footer,
-[data-theme="dark"] .kanji-card-heading { border-color: var(--line); }
+[data-theme="dark"] .kanji-card-heading,
+[data-theme="dark"] .settings-management-link { border-color: var(--line); }
 [data-theme="dark"] .breadcrumb strong,
 [data-theme="dark"] .kana-symbol,
 [data-theme="dark"] .kanji-symbol,
@@ -503,6 +530,7 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
   .kana-cell { min-height: 55px; }
   .quiz-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px; margin-top: 10px; }
   .quiz-filter { display: grid; min-width: 0; gap: 6px; }
+  .quiz-mode-filter { grid-column: 1 / -1; }
   .quiz-toolbar label { font-size: 10px; }
   .quiz-toolbar select { width: 100%; min-width: 0; min-height: 40px; padding: 8px; font-size: 10px; }
   .stats-heading { gap: 10px; }
@@ -511,6 +539,12 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
   .stats-controls > .button { min-height: 40px; }
   .quiz-session-score { grid-column: 1 / -1; justify-self: end; margin: 0; font-size: 8px; }
   .quiz-card { margin-top: 10px; padding: 12px 13px 10px; }
+  .daily-kanji-card { grid-template-columns: 1fr; gap: 17px; margin-top: 17px; padding: 17px; border-radius: 18px; }
+  .daily-kanji-character { min-height: 155px; font-size: 112px; }
+  .daily-kanji-details { gap: 9px; }
+  .daily-kanji-details h2 { font-size: 17px; }
+  .daily-kanji-meanings { font-size: 20px; }
+  .daily-kanji-readings { font-size: 11px; }
   .quiz-card-top { flex-wrap: wrap; }
   .quiz-previous { min-height: 32px; padding: 0 9px; }
   .quiz-prompt { gap: 3px; padding: 5px 0 8px; }
@@ -551,7 +585,11 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
 
         <p class="nav-label">APPRENTISSAGE</p>
         <nav class="main-nav">
-          <button class="nav-item is-active" type="button" data-view="review" aria-current="page">
+          <button class="nav-item is-active" type="button" data-view="home" aria-current="page">
+            <span class="nav-icon" aria-hidden="true">⌂</span>
+            Accueil
+          </button>
+          <button class="nav-item" type="button" data-view="review">
             <span class="nav-icon" aria-hidden="true">▦</span>
             Révision
           </button>
@@ -567,10 +605,6 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
             <span class="nav-icon" aria-hidden="true">↗</span>
             Statistiques
           </button>
-          <button class="nav-item" type="button" data-view="kanji-management">
-            <span class="nav-icon" aria-hidden="true">字</span>
-            Gérer les kanji
-          </button>
         </nav>
 
         <div class="sidebar-note">
@@ -584,7 +618,7 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
       <main class="main-content">
         <header class="topbar">
           <button class="settings-button" id="settings-button" type="button" aria-label="Ouvrir les réglages" aria-expanded="false" aria-controls="settings-panel">⚙</button>
-          <div class="breadcrumb"><strong id="current-page">Révision</strong></div>
+          <div class="breadcrumb"><strong id="current-page">Accueil</strong></div>
           <div class="settings-panel" id="settings-panel" role="dialog" aria-labelledby="settings-title" hidden>
             <h2 id="settings-title">Réglages</h2>
             <label class="setting-option" for="dark-theme-toggle">
@@ -600,10 +634,38 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
               <span>≤ 50 %</span><span class="progress-legend-swatch" aria-hidden="true"></span><span>100 %</span>
             </div>
             <p class="settings-note" id="settings-feedback" role="status" aria-live="polite"></p>
+            <button class="settings-management-link" id="manage-kanji-settings" type="button" data-view="kanji-management">
+              <span aria-hidden="true">字</span> Gérer les kanji
+            </button>
           </div>
         </header>
 
-        <section class="page-view" id="review-view">
+        <section class="page-view" id="home-view">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">ACCUEIL</p>
+              <h1>Un kanji chaque jour</h1>
+              <p class="intro">Une petite étape pour consolider tes connaissances, à ton rythme.</p>
+            </div>
+          </div>
+          <article class="daily-kanji-card" id="daily-kanji-card" aria-labelledby="daily-kanji-title" hidden>
+            <div class="daily-kanji-character" id="daily-kanji-character" lang="ja"></div>
+            <div class="daily-kanji-details">
+              <p class="eyebrow" id="daily-kanji-level"></p>
+              <h2 id="daily-kanji-title">Kanji du jour</h2>
+              <p class="daily-kanji-meanings" id="daily-kanji-meanings"></p>
+              <div class="daily-kanji-readings">
+                <span><strong>On’yomi :</strong> <span id="daily-kanji-on"></span></span>
+                <span><strong>Kun’yomi :</strong> <span id="daily-kanji-kun"></span></span>
+              </div>
+              <p class="daily-kanji-meta" id="daily-kanji-meta"></p>
+            </div>
+          </article>
+          <p class="daily-kanji-empty" id="daily-kanji-empty" role="status" aria-live="polite" hidden></p>
+          <p class="daily-kanji-meta">Le kanji est choisi parmi ceux dont le taux de réussite est d’au plus 70 % (sans réponse compte comme 0 %). Les niveaux se débloquent progressivement selon ta couverture; un kanji affiché ne revient pas pendant les 20 jours suivants.</p>
+        </section>
+
+        <section class="page-view" id="review-view" hidden>
           <div class="help-context">
             <div class="compact-intro-row">
               <p class="intro page-intro">Explore les caractères, découvre leur rythme et prends le temps de les mémoriser.</p>
@@ -725,6 +787,8 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
             </div>
             <div class="help-popover" id="quiz-help" role="note" hidden>
               <p>Le pool reçoit un ordre mélangé équitable. Chaque fenêtre de n tirages présente chaque caractère une fois; le même ordre se répète donc à chaque cycle. La répétition la plus tôt est après n tirages, au-delà du délai minimal égal à la moitié du pool arrondie au supérieur. Si le pool ne contient qu’un caractère, sa répétition est inévitable.</p>
+              <p>Dans le mode Kanji écrit, une seule lettre erronée, une lettre manquante/en trop ou deux lettres voisines inversées sont tolérées pour les réponses d’au moins cinq caractères. Les réponses courtes doivent être exactes.</p>
+              <p>Le mode « 4 choix » s’applique aux questions Kanji : il demande un sens, une lecture On’yomi ou une lecture Kun’yomi. S’il n’y a pas trois distracteurs distincts parmi le pool, la question repasse en réponse écrite.</p>
               <p class="quiz-privacy"><span aria-hidden="true">◉</span> Tes réponses sont enregistrées uniquement sur cet appareil.</p>
               <p class="quiz-card-foot"><span aria-hidden="true">⌘</span> Appuie sur Entrée pour vérifier ta réponse</p>
             </div>
@@ -751,6 +815,13 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
                 <option value="all">Tout</option>
               </select>
             </div>
+            <div class="quiz-filter quiz-mode-filter" id="quiz-mode-filter">
+              <label for="quiz-mode">Mode Kanji</label>
+              <select id="quiz-mode">
+                <option value="text">Réponse écrite</option>
+                <option value="multiple-choice">4 choix</option>
+              </select>
+            </div>
             <span class="quiz-session-score" id="quiz-session-score">0 bonne réponse</span>
           </div>
           <div class="quiz-card">
@@ -766,6 +837,7 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
             <p class="kanji-empty" id="quiz-empty" hidden>Aucun caractère dans ce filtre. Choisis un autre type ou groupe.</p>
             <form id="quiz-form" class="answer-form">
               <label id="answer-label" for="answer-input">Ta réponse en romaji</label>
+              <div class="quiz-choices" id="quiz-choices" role="radiogroup" aria-label="Choisir une réponse" hidden></div>
               <div class="answer-control">
                 <input id="answer-input" name="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex. ka" aria-describedby="answer-feedback" required>
                 <button class="button button-primary" id="check-answer" type="submit">Vérifier <svg class="button-arrow" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
@@ -1013,6 +1085,7 @@ const kanaFamilies = [
 const storageKey = "kana-learning-stats-v1";
 const kanjiStorageKey = "kana-learning-kanji-v1";
 const kanjiLabelsStorageKey = "kana-learning-kanji-labels-v1";
+const dailyKanjiStorageKey = "kana-learning-daily-kanji-v1";
 const kanjiLevelLabelsMigrationKey = "kana-learning-kanji-level-labels-migrated-v1";
 const defaultKanjiLabels = ["JLPT N3", "JLPT N4", "JLPT N5"];
 const kanjiSeed = JSON.parse(document.querySelector("#kanji-seed").textContent);
@@ -1076,6 +1149,10 @@ const quizFamilySelect = document.querySelector("#quiz-family");
 const sessionScore = document.querySelector("#quiz-session-score");
 const quizQuestion = document.querySelector("#quiz-question");
 const answerLabel = document.querySelector("#answer-label");
+const quizModeSelect = document.querySelector("#quiz-mode");
+const quizModeFilter = document.querySelector("#quiz-mode-filter");
+const quizChoices = document.querySelector("#quiz-choices");
+const quizEmpty = document.querySelector("#quiz-empty");
 const exportStatsButton = document.querySelector("#export-stats");
 const statsScriptSelect = document.querySelector("#stats-script");
 const importStatsButton = document.querySelector("#import-stats-button");
@@ -1120,6 +1197,7 @@ const flashcardAnnouncement = document.querySelector("#flashcard-announcement");
 const helpToggles = [...document.querySelectorAll(".help-toggle")];
 const settingsButton = document.querySelector("#settings-button");
 const settingsPanel = document.querySelector("#settings-panel");
+const manageKanjiSettingsButton = document.querySelector("#manage-kanji-settings");
 const darkThemeToggle = document.querySelector("#dark-theme-toggle");
 const kanaColorsToggle = document.querySelector("#kana-colors-toggle");
 const settingsFeedback = document.querySelector("#settings-feedback");
@@ -1132,6 +1210,14 @@ const resetConfirmation = document.querySelector("#reset-confirmation");
 const cancelResetButton = document.querySelector("#cancel-reset");
 const confirmResetButton = document.querySelector("#confirm-reset");
 const preferencesKey = "kana-learning-preferences-v1";
+const dailyKanjiCard = document.querySelector("#daily-kanji-card");
+const dailyKanjiEmpty = document.querySelector("#daily-kanji-empty");
+const dailyKanjiCharacter = document.querySelector("#daily-kanji-character");
+const dailyKanjiLevel = document.querySelector("#daily-kanji-level");
+const dailyKanjiMeanings = document.querySelector("#daily-kanji-meanings");
+const dailyKanjiOn = document.querySelector("#daily-kanji-on");
+const dailyKanjiKun = document.querySelector("#daily-kanji-kun");
+const dailyKanjiMeta = document.querySelector("#daily-kanji-meta");
 const stats = loadStats();
 const preferences = loadPreferences();
 let kanjiLabels = loadKanjiLabels();
@@ -1680,6 +1766,148 @@ function getEntryStats(entry) {
     wrong: Number.isFinite(result.wrong) && result.wrong > 0 ? result.wrong : 0,
     history: Array.isArray(result.history) ? result.history.filter((answer) => typeof answer === "boolean").slice(-10) : []
   };
+}
+
+function getLocalDateKey(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function dateKeyToDayNumber(dateKey) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!match) return null;
+  const [, yearText, monthText, dayText] = match;
+  const timestamp = Date.UTC(Number(yearText), Number(monthText) - 1, Number(dayText));
+  const date = new Date(timestamp);
+  return date.getUTCFullYear() === Number(yearText)
+    && date.getUTCMonth() === Number(monthText) - 1
+    && date.getUTCDate() === Number(dayText)
+    ? Math.floor(timestamp / 86400000)
+    : null;
+}
+
+function getDailyKanjiState() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(dailyKanjiStorageKey) || '{"version":1,"days":[]}');
+    if (!stored || stored.version !== 1 || !Array.isArray(stored.days)) {
+      throw new Error("Les données du kanji du jour sont invalides.");
+    }
+    return stored.days.filter((record) =>
+      record && dateKeyToDayNumber(record.date) !== null
+      && (record.character === null || typeof record.character === "string")
+      && (record.character === null || (
+        record.entry && record.entry.character === record.character
+        && Array.isArray(record.entry.meanings)
+        && Array.isArray(record.entry.onYomi)
+        && Array.isArray(record.entry.kunYomi)
+      ))
+      && record.snapshot && typeof record.snapshot === "object"
+    );
+  } catch (error) {
+    console.error("Impossible de lire l’historique du kanji du jour.", error);
+    return [];
+  }
+}
+
+function chooseDailyKanji(today, history, entries, statReader = getEntryStats, random = Math.random) {
+  const levelCoverage = {};
+  for (const level of [3, 4, 5]) {
+    const levelEntries = entries.filter((entry) => entry.level === level);
+    const mastered = levelEntries.filter((entry) => statReader(entry).correct > 0).length;
+    levelCoverage[level] = {
+      total: levelEntries.length,
+      mastered,
+      rate: levelEntries.length ? mastered / levelEntries.length : 0
+    };
+  }
+
+  const eligibleLevels = levelCoverage[3].rate < 0.7
+    ? [3]
+    : levelCoverage[4].rate < 0.7
+      ? [3, 4]
+      : [3, 4, 5];
+  const todayNumber = dateKeyToDayNumber(today);
+  const recentCharacters = new Set(history.filter((record) => {
+    const recordNumber = dateKeyToDayNumber(record.date);
+    return record.character && recordNumber !== null && Math.abs(todayNumber - recordNumber) <= 20;
+  }).map((record) => record.character));
+  const candidates = entries.filter((entry) => {
+    if (!eligibleLevels.includes(entry.level) || recentCharacters.has(entry.character)) return false;
+    const result = statReader(entry);
+    const attempts = result.correct + result.wrong;
+    const successRate = attempts ? result.correct / attempts : 0;
+    return successRate <= 0.7;
+  });
+  const snapshot = {
+    levelCoverage,
+    eligibleLevels,
+    candidateCount: candidates.length
+  };
+  if (!candidates.length) return { date: today, character: null, entry: null, snapshot };
+
+  const chosen = candidates[Math.min(candidates.length - 1, Math.floor(random() * candidates.length))];
+  const result = statReader(chosen);
+  const attempts = result.correct + result.wrong;
+  return {
+    date: today,
+    character: chosen.character,
+    entry: {
+      character: chosen.character,
+      level: chosen.level,
+      translation: chosen.translation,
+      meanings: [...chosen.meanings],
+      onYomi: [...chosen.onYomi],
+      kunYomi: [...chosen.kunYomi]
+    },
+    snapshot: {
+      ...snapshot,
+      successRate: attempts ? result.correct / attempts : 0,
+      correct: result.correct,
+      wrong: result.wrong
+    }
+  };
+}
+
+function getOrCreateDailyKanjiRecord(today = getLocalDateKey()) {
+  const history = getDailyKanjiState();
+  const todaysRecord = history.find((record) => record.date === today);
+  if (todaysRecord) return { record: todaysRecord, persisted: true };
+
+  const record = chooseDailyKanji(today, history, getKanjiLearningEntries());
+  const nextHistory = [...history, record];
+  try {
+    localStorage.setItem(dailyKanjiStorageKey, JSON.stringify({ version: 1, days: nextHistory }));
+    return { record, persisted: true };
+  } catch (error) {
+    console.error("Impossible d’enregistrer le kanji du jour.", error);
+    return { record, persisted: false };
+  }
+}
+
+function renderDailyKanji() {
+  const { record, persisted } = getOrCreateDailyKanjiRecord();
+  if (!record.character || !record.entry) {
+    dailyKanjiCard.hidden = true;
+    dailyKanjiEmpty.hidden = false;
+    dailyKanjiEmpty.textContent = `Aucun kanji faible n’est disponible aujourd’hui sans enfreindre la pause de 20 jours. Les niveaux éligibles sont N${record.snapshot.eligibleLevels.join(" et N") || "—"}; le choix du jour est conservé.`;
+    if (!persisted) dailyKanjiEmpty.textContent += " Impossible d’enregistrer ce résultat sur cet appareil.";
+    return;
+  }
+
+  const entry = record.entry;
+  const level = entry.level ? `JLPT N${entry.level}` : "Kanji";
+  const coverage = record.snapshot.levelCoverage;
+  const success = Math.round(record.snapshot.successRate * 100);
+  dailyKanjiEmpty.hidden = true;
+  dailyKanjiCard.hidden = false;
+  dailyKanjiCharacter.textContent = entry.character;
+  dailyKanjiLevel.textContent = `${level} · ${new Date(`${record.date}T12:00:00`).toLocaleDateString("fr-FR", { dateStyle: "long" })}`;
+  dailyKanjiMeanings.textContent = entry.meanings.join(" · ");
+  dailyKanjiOn.textContent = entry.onYomi.join(" ・ ") || "—";
+  dailyKanjiKun.textContent = entry.kunYomi.join(" ・ ") || "—";
+  dailyKanjiMeta.textContent = `Réussite au premier affichage : ${success} % (${record.snapshot.correct} bonnes réponses sur ${record.snapshot.correct + record.snapshot.wrong}). Couverture maîtrisée : N3 ${Math.round(coverage[3].rate * 100)} %, N4 ${Math.round(coverage[4].rate * 100)} %.${persisted ? "" : " Le choix n’a pas pu être enregistré localement."}`;
 }
 
 function romanizeKana(reading) {
@@ -2247,7 +2475,7 @@ function handleFlashcardKeyboardNavigation(event) {
 
 function navigate(viewName) {
   document.documentElement.dataset.fixedView = String(viewName === "flashcards" || viewName === "quiz");
-  const labels = { review: "Révision", flashcards: "Flashcards", quiz: "Quiz", stats: "Statistiques", "kanji-management": "Gérer les kanji" };
+  const labels = { home: "Accueil", review: "Révision", flashcards: "Flashcards", quiz: "Quiz", stats: "Statistiques", "kanji-management": "Gérer les kanji" };
   for (const view of views) view.hidden = view.id !== `${viewName}-view`;
   for (const button of navButtons) {
     const selected = button.dataset.view === viewName;
@@ -2256,6 +2484,7 @@ function navigate(viewName) {
     else button.removeAttribute("aria-current");
   }
   pageTitle.textContent = labels[viewName];
+  if (viewName === "home") renderDailyKanji();
   if (viewName === "stats") renderStats();
   if (viewName === "kanji-management") renderKanjiManagement();
   if (viewName === "quiz" && !currentEntry) nextQuestion();
@@ -2307,7 +2536,17 @@ function nextQuestion() {
   }
   document.querySelector("#quiz-empty").hidden = true;
   currentEntry = drawStudyEntry(pool, quizCycle);
-  quizHistory.push({ entry: currentEntry, answer: "", answered: false, correct: null, saved: true });
+  quizHistory.push({
+    entry: currentEntry,
+    pool: [...pool],
+    mode: quizModeSelect.value,
+    answer: "",
+    answered: false,
+    correct: null,
+    saved: true,
+    choiceQuestion: null,
+    multipleChoice: false
+  });
   quizHistoryIndex = quizHistory.length - 1;
   renderQuizQuestion();
 }
@@ -2317,24 +2556,58 @@ function renderQuizQuestion() {
   if (!record) return;
   currentEntry = record.entry;
   answered = record.answered;
+  const isKanjiChoiceMode = currentEntry.script === "kanji" && record.mode === "multiple-choice";
+  record.choiceQuestion = isKanjiChoiceMode
+    ? record.choiceQuestion || createKanjiChoiceQuestion(currentEntry, record.pool)
+    : null;
+  record.multipleChoice = Boolean(isKanjiChoiceMode && record.choiceQuestion);
+  const choiceFallback = Boolean(isKanjiChoiceMode && !record.choiceQuestion);
   const quizGlyph = document.querySelector("#quiz-glyph");
   quizGlyph.textContent = currentEntry.kana;
   decorateKanaSurface(quizGlyph, currentEntry);
   document.querySelector("#quiz-category").textContent = currentEntry.script === "kanji"
     ? currentEntry.level ? `KANJI · JLPT N${currentEntry.level}` : "KANJI · PERSONNALISÉ"
     : currentEntry.script === "hiragana" ? "HIRAGANA" : "KATAKANA";
-  quizQuestion.textContent = currentEntry.script === "kanji"
-    ? "Quelle est la traduction française de ce kanji ?"
+  quizQuestion.textContent = record.multipleChoice
+    ? `Choisis ${record.choiceQuestion.prompt} pour ce kanji.`
+    : currentEntry.script === "kanji"
+      ? "Quelle est la traduction française de ce kanji ?"
     : "Comment se prononce ce kana ?";
   answerLabel.textContent = currentEntry.script === "kanji" ? "Ta réponse en français" : "Ta réponse en romaji";
   answerInput.placeholder = currentEntry.script === "kanji" ? "ex. arbre" : "ex. ka";
   answerInput.autocapitalize = currentEntry.script === "kanji" ? "sentences" : "off";
   answerInput.value = record.answer;
   answerInput.disabled = false;
+  answerInput.required = !record.multipleChoice;
+  answerLabel.hidden = record.multipleChoice;
+  answerInput.hidden = record.multipleChoice;
+  quizChoices.hidden = !record.multipleChoice;
+  quizChoices.replaceChildren();
+  if (record.multipleChoice) {
+    for (const [index, choice] of record.choiceQuestion.choices.entries()) {
+      const option = document.createElement("label");
+      option.className = "quiz-choice";
+      if (record.answered && choice.correct) option.classList.add("is-correct");
+      if (record.answered && record.answer === choice.value && !record.correct) option.classList.add("is-incorrect");
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "quiz-choice";
+      input.value = choice.value;
+      input.checked = record.answer === choice.value;
+      input.disabled = record.answered;
+      input.setAttribute("aria-label", `Réponse ${index + 1} : ${choice.value}`);
+      const text = document.createElement("span");
+      text.textContent = choice.value;
+      option.append(input, text);
+      quizChoices.append(option);
+    }
+  }
+  quizModeFilter.hidden = !["all", "kanji"].includes(quizScriptSelect.value);
   quizForm.hidden = record.answered;
   answerResult.hidden = !record.answered;
   previousQuestionButton.disabled = quizHistoryIndex <= 0;
   feedback.className = "answer-feedback";
+  feedback.textContent = "";
   if (record.answered) {
     answerResultTitle.textContent = record.correct ? "Bien joué !" : "Pas tout à fait…";
     answerResultReading.textContent = currentEntry.script === "kanji"
@@ -2351,7 +2624,9 @@ function renderQuizQuestion() {
       : "";
     answerResult.className = `answer-result ${record.correct ? "is-correct" : "is-incorrect"}`;
   } else {
-    feedback.textContent = "";
+    feedback.textContent = choiceFallback
+      ? "Pas assez de réponses distinctes dans ce groupe pour proposer quatre choix. Réponds par écrit."
+      : "";
     answerResultMatch.hidden = true;
     answerResultMatch.textContent = "";
   }
@@ -2420,28 +2695,122 @@ function recordAnswer(entry, isCorrect) {
   return saveStats();
 }
 
+function normalizeQuizAnswer(value) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[’']/g, "'").replace(/\s+/g, " ").trim().toLocaleLowerCase("fr");
+}
+
+function isWithinSingleTypo(expectedValue, answerValue) {
+  const expected = [...normalizeQuizAnswer(expectedValue)];
+  const answer = [...normalizeQuizAnswer(answerValue)];
+  if (expected.length < 5 || answer.length < 5 || Math.abs(expected.length - answer.length) > 1) return false;
+
+  if (expected.length === answer.length) {
+    const differences = [];
+    for (let index = 0; index < expected.length; index += 1) {
+      if (expected[index] !== answer[index]) differences.push(index);
+      if (differences.length > 2) return false;
+    }
+    if (differences.length === 1) return true;
+    return differences.length === 2
+      && differences[1] === differences[0] + 1
+      && expected[differences[0]] === answer[differences[1]]
+      && expected[differences[1]] === answer[differences[0]];
+  }
+
+  const longer = expected.length > answer.length ? expected : answer;
+  const shorter = expected.length > answer.length ? answer : expected;
+  let longIndex = 0;
+  let shortIndex = 0;
+  let skipped = false;
+  while (longIndex < longer.length && shortIndex < shorter.length) {
+    if (longer[longIndex] === shorter[shortIndex]) {
+      longIndex += 1;
+      shortIndex += 1;
+    } else if (skipped) {
+      return false;
+    } else {
+      skipped = true;
+      longIndex += 1;
+    }
+  }
+  return true;
+}
+
+function shuffleOptions(options) {
+  const shuffled = [...options];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  return shuffled;
+}
+
+function createKanjiChoiceQuestion(entry, pool) {
+  const types = [
+    { key: "translation", label: "un sens", getValues: (candidate) => candidate.meanings },
+    { key: "on", label: "une lecture On’yomi", getValues: (candidate) => candidate.onYomi },
+    { key: "kun", label: "une lecture Kun’yomi", getValues: (candidate) => candidate.kunYomi }
+  ];
+  const targetKey = getStudyEntryKey(entry);
+  const possibleQuestions = [];
+
+  for (const type of types) {
+    const correctValues = [...new Set(type.getValues(entry).filter(Boolean))];
+    if (!correctValues.length) continue;
+    const acceptedAnswers = new Set(correctValues.map(normalizeQuizAnswer));
+    const distractorsByAnswer = new Map();
+    for (const candidate of pool) {
+      if (candidate.script !== "kanji" || getStudyEntryKey(candidate) === targetKey) continue;
+      for (const value of type.getValues(candidate)) {
+        const normalized = normalizeQuizAnswer(value);
+        if (normalized && !acceptedAnswers.has(normalized) && !distractorsByAnswer.has(normalized)) {
+          distractorsByAnswer.set(normalized, value);
+        }
+      }
+    }
+    const distractors = [...distractorsByAnswer.values()];
+    if (distractors.length >= 3) {
+      possibleQuestions.push({ type, correctValues, distractors });
+    }
+  }
+
+  if (!possibleQuestions.length) return null;
+  const selected = possibleQuestions[Math.floor(Math.random() * possibleQuestions.length)];
+  const correctAnswer = selected.correctValues[Math.floor(Math.random() * selected.correctValues.length)];
+  const choices = shuffleOptions([
+    { value: correctAnswer, correct: true },
+    ...shuffleOptions(selected.distractors).slice(0, 3).map((value) => ({ value, correct: false }))
+  ]);
+  return { type: selected.type.key, prompt: selected.type.label, correctAnswer, choices };
+}
+
 function checkAnswer(event) {
   event.preventDefault();
   if (answered || !currentEntry) return;
-  const answer = answerInput.value.trim();
+  const record = quizHistory[quizHistoryIndex];
+  const selectedChoice = quizChoices.querySelector('input[name="quiz-choice"]:checked');
+  const answer = record.multipleChoice ? selectedChoice?.value || "" : answerInput.value.trim();
   if (!answer) {
-    feedback.textContent = "Écris une réponse avant de vérifier.";
+    feedback.textContent = record.multipleChoice ? "Choisis une réponse avant de vérifier." : "Écris une réponse avant de vérifier.";
     feedback.className = "answer-feedback is-incorrect";
-    answerInput.focus();
+    (record.multipleChoice ? quizChoices.querySelector('input[name="quiz-choice"]') : answerInput)?.focus();
     return;
   }
 
   answered = true;
-  const normalizeAnswer = (value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/[’']/g, "'").replace(/\s+/g, " ").trim().toLocaleLowerCase("fr");
   const expectedAnswers = currentEntry.script === "kanji"
     ? currentEntry.meanings
     : [currentEntry.romaji];
-  const normalizedAnswer = normalizeAnswer(answer);
-  const isCorrect = expectedAnswers.some((expected) => normalizeAnswer(expected) === normalizedAnswer);
+  const normalizedAnswer = normalizeQuizAnswer(answer);
+  const isCorrect = record.multipleChoice
+    ? normalizedAnswer === normalizeQuizAnswer(record.choiceQuestion.correctAnswer)
+    : expectedAnswers.some((expected) =>
+      normalizeQuizAnswer(expected) === normalizedAnswer
+      || (currentEntry.script === "kanji" && isWithinSingleTypo(expected, answer))
+    );
   const saved = recordAnswer(currentEntry, isCorrect);
-  const record = quizHistory[quizHistoryIndex];
-  record.answer = answerInput.value.trim();
+  record.answer = answer;
   record.answered = true;
   record.correct = isCorrect;
   record.saved = saved;
@@ -3143,6 +3512,10 @@ function setSettingsOpen(open, restoreFocus = false) {
 }
 
 settingsButton.addEventListener("click", () => setSettingsOpen(settingsPanel.hidden));
+manageKanjiSettingsButton.addEventListener("click", () => {
+  setSettingsOpen(false);
+  navigate("kanji-management");
+});
 document.addEventListener("pointerdown", (event) => {
   if (!settingsPanel.hidden && !settingsPanel.contains(event.target) && !settingsButton.contains(event.target)) {
     setSettingsOpen(false);
@@ -3300,6 +3673,11 @@ quizScriptSelect.addEventListener("change", () => {
 quizFamilySelect.addEventListener("change", () =>
   handleGroupFilterChange(quizFamilySelect, resetQuizHistory)
 );
+quizModeSelect.addEventListener("change", resetQuizHistory);
+quizChoices.addEventListener("change", () => {
+  const selected = quizChoices.querySelector('input[name="quiz-choice"]:checked');
+  if (selected && quizHistory[quizHistoryIndex]) quizHistory[quizHistoryIndex].answer = selected.value;
+});
 exportStatsButton.addEventListener("click", exportStatsBackup);
 statsScriptSelect.addEventListener("change", () => {
   renderSingleDropdown(statsScriptSelect);
@@ -3375,6 +3753,7 @@ applyPreferences();
 renderReview();
 renderKanjiManagement();
 startFlashcardDeck();
+renderDailyKanji();
 
 if (new URLSearchParams(window.location.search).get("study-cycle-test") === "1") {
   const output = document.createElement("pre");
