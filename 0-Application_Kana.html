@@ -872,7 +872,7 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
             <form id="quiz-form" class="answer-form">
               <label id="answer-label" for="answer-input">Ta réponse en romaji</label>
               <div class="quiz-choices" id="quiz-choices" role="radiogroup" aria-label="Choisir une réponse" hidden></div>
-              <div class="answer-control">
+              <div class="answer-control" id="answer-control">
                 <input id="answer-input" name="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex. ka" aria-describedby="answer-feedback" required>
                 <button class="button button-primary" id="check-answer" type="submit">Vérifier <svg class="button-arrow" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
               </div>
@@ -1175,6 +1175,8 @@ const reviewTitle = document.querySelector("#review-title");
 const characterCount = document.querySelector("#character-count");
 const quizForm = document.querySelector("#quiz-form");
 const answerInput = document.querySelector("#answer-input");
+const answerControl = document.querySelector("#answer-control");
+const checkAnswerButton = document.querySelector("#check-answer");
 const feedback = document.querySelector("#answer-feedback");
 const nextButton = document.querySelector("#next-question");
 const previousQuestionButton = document.querySelector("#previous-question");
@@ -2662,6 +2664,8 @@ function renderQuizQuestion() {
   answerInput.required = !record.multipleChoice;
   answerLabel.hidden = record.multipleChoice;
   answerInput.hidden = record.multipleChoice;
+  answerControl.hidden = record.multipleChoice;
+  checkAnswerButton.hidden = record.multipleChoice;
   quizChoices.hidden = !record.multipleChoice;
   quizChoices.replaceChildren();
   if (record.multipleChoice) {
@@ -3757,7 +3761,10 @@ quizFamilySelect.addEventListener("change", () =>
 quizModeSelect.addEventListener("change", resetQuizHistory);
 quizChoices.addEventListener("change", () => {
   const selected = quizChoices.querySelector('input[name="quiz-choice"]:checked');
-  if (selected && quizHistory[quizHistoryIndex]) quizHistory[quizHistoryIndex].answer = selected.value;
+  const record = quizHistory[quizHistoryIndex];
+  if (!selected || !record || record.answered || !record.multipleChoice) return;
+  record.answer = selected.value;
+  checkAnswer({ preventDefault() {} });
 });
 exportStatsButton.addEventListener("click", exportStatsBackup);
 statsScriptSelect.addEventListener("change", () => {
