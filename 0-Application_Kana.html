@@ -306,10 +306,10 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
 .answer-result.is-correct { color: #26734f; }
 .answer-result.is-incorrect { color: #bb5c54; }
 .answer-result strong { color: var(--ink); font-size: 13px; }
-.answer-result.is-correct #answer-result-title,
-.answer-result.is-correct #answer-result-reading { color: #26734f; }
-.answer-result.is-incorrect #answer-result-title,
-.answer-result.is-incorrect #answer-result-reading { color: #bb5c54; }
+.answer-result.is-correct #answer-result-title { color: #26734f; }
+.answer-result.is-incorrect #answer-result-title { color: #bb5c54; }
+.answer-result-reading .answer-result-value.is-correct { color: #26734f; font-weight: 700; }
+.answer-result-reading .answer-result-value.is-incorrect { color: #bb5c54; font-weight: 700; }
 .answer-result-reading { color: var(--muted); }
 .answer-result-match { color: #8e5c4d; font-size: 10px; }
 .kana-progress-label { display: inline-flex; align-items: center; justify-content: center; min-width: 27px; padding: 1px 4px; border-radius: 8px; color: #314239; background: #ffffffcf; font: 700 7px/1.35 "DM Sans", sans-serif; letter-spacing: 0; }
@@ -427,10 +427,10 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
 [data-theme="dark"] .quiz-choice.is-correct { background: #244333; }
 [data-theme="dark"] .quiz-choice.is-correct { color: #83c99d; }
 [data-theme="dark"] .quiz-choice.is-incorrect { color: #f1a29a; background: #492d2b; }
-[data-theme="dark"] .answer-result.is-correct #answer-result-title,
-[data-theme="dark"] .answer-result.is-correct #answer-result-reading { color: #83c99d; }
-[data-theme="dark"] .answer-result.is-incorrect #answer-result-title,
-[data-theme="dark"] .answer-result.is-incorrect #answer-result-reading { color: #f1a29a; }
+[data-theme="dark"] .answer-result.is-correct #answer-result-title { color: #83c99d; }
+[data-theme="dark"] .answer-result.is-incorrect #answer-result-title { color: #f1a29a; }
+[data-theme="dark"] .answer-result-reading .answer-result-value.is-correct { color: #83c99d; }
+[data-theme="dark"] .answer-result-reading .answer-result-value.is-incorrect { color: #f1a29a; }
 [data-theme="dark"] .confirmation-dialog { color: var(--ink); background: var(--paper); border-color: var(--line); }
 [data-theme="dark"] .confirmation-dialog .confirmation-warning { color: #f1a29a; }
 [data-theme="dark"] .nav-item { color: #aab8ae; }
@@ -2823,9 +2823,31 @@ function renderQuizQuestion() {
   feedback.textContent = "";
   if (record.answered) {
     answerResultTitle.textContent = record.correct ? "Bien joué !" : "Pas tout à fait…";
-    answerResultReading.textContent = currentEntry.script === "kanji"
-      ? `${currentEntry.kana} peut signifier : ${currentEntry.meanings.join(", ")}. On’yomi : ${currentEntry.onYomi.join("・") || "—"} ; Kun’yomi : ${currentEntry.kunYomi.join("・") || "—"}.${record.saved ? "" : " Les statistiques n’ont pas pu être enregistrées."}`
-      : `${currentEntry.kana} (${currentEntry.script === "hiragana" ? "Hiragana" : "Katakana"}) se prononce « ${currentEntry.romaji} » en romaji.${record.saved ? "" : " Les statistiques n’ont pas pu être enregistrées."}`;
+    const expectedAnswers = currentEntry.script === "kanji"
+      ? currentEntry.meanings
+      : [currentEntry.romaji];
+    let answerValue = expectedAnswers[0];
+    let answerPrefix = currentEntry.script === "kanji" ? "Sens attendu : " : "Prononciation attendue : ";
+    if (record.multipleChoice && record.choiceQuestion) {
+      answerValue = record.choiceQuestion.correctAnswer;
+      answerPrefix = `${({
+        translation: "Sens attendu",
+        on: "Lecture On’yomi attendue",
+        kun: "Lecture Kun’yomi attendue"
+      })[record.choiceQuestion.type] || "Réponse attendue"} : `;
+    } else if (currentEntry.script === "kanji") {
+      answerValue = expectedAnswers.find((expected) =>
+        normalizeQuizAnswer(expected) === normalizeQuizAnswer(record.answer)
+      ) || expectedAnswers.find((expected) => isWithinSingleTypo(expected, record.answer)) || expectedAnswers[0];
+    }
+    const answerSpan = document.createElement("span");
+    answerSpan.className = `answer-result-value ${record.correct ? "is-correct" : "is-incorrect"}`;
+    answerSpan.textContent = answerValue;
+    answerResultReading.replaceChildren(
+      document.createTextNode(answerPrefix),
+      answerSpan,
+      document.createTextNode(record.saved ? "." : ". Les statistiques n’ont pas pu être enregistrées.")
+    );
     const matchingEntries = record.correct || currentEntry.script === "kanji" ? [] : allEntries.filter((entry) =>
       entry.script === currentEntry.script
       && entry.romaji === record.answer.toLocaleLowerCase("fr")
