@@ -107,8 +107,8 @@ html[data-fixed-view="true"], html[data-fixed-view="true"] body, html[data-fixed
 .quiz-choice:has(input:checked) { border-color: #83b99a; background: #f0f8f2; box-shadow: 0 0 0 1px #b9d8c3; }
 .quiz-choice input { width: 17px; height: 17px; flex: 0 0 auto; accent-color: var(--green); }
 .quiz-choice:has(input:disabled) { cursor: default; }
-.quiz-choice.is-correct { border-color: #76b18d; background: #eaf6ed; }
-.quiz-choice.is-incorrect { border-color: #d78a83; background: #fff0ef; }
+.quiz-choice.is-correct { border-color: #76b18d; color: #26734f; background: #eaf6ed; }
+.quiz-choice.is-incorrect { border-color: #d78a83; color: #bb5c54; background: #fff0ef; }
 .quiz-distractor-meanings { width: 100%; max-width: 590px; margin: 10px auto 0; color: var(--muted); font-size: 10px; line-height: 1.3; }
 .quiz-distractor-meanings > p { margin: 0 0 5px; font-weight: 700; }
 .quiz-distractor-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
@@ -306,6 +306,10 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
 .answer-result.is-correct { color: #26734f; }
 .answer-result.is-incorrect { color: #bb5c54; }
 .answer-result strong { color: var(--ink); font-size: 13px; }
+.answer-result.is-correct #answer-result-title,
+.answer-result.is-correct #answer-result-reading { color: #26734f; }
+.answer-result.is-incorrect #answer-result-title,
+.answer-result.is-incorrect #answer-result-reading { color: #bb5c54; }
 .answer-result-reading { color: var(--muted); }
 .answer-result-match { color: #8e5c4d; font-size: 10px; }
 .kana-progress-label { display: inline-flex; align-items: center; justify-content: center; min-width: 27px; padding: 1px 4px; border-radius: 8px; color: #314239; background: #ffffffcf; font: 700 7px/1.35 "DM Sans", sans-serif; letter-spacing: 0; }
@@ -421,7 +425,12 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
 [data-theme="dark"] .daily-kanji-card { background: linear-gradient(145deg, #202a24, #1b251f); border-color: var(--line); }
 [data-theme="dark"] .quiz-choice:has(input:checked) { background: #293d30; }
 [data-theme="dark"] .quiz-choice.is-correct { background: #244333; }
-[data-theme="dark"] .quiz-choice.is-incorrect { background: #492d2b; }
+[data-theme="dark"] .quiz-choice.is-correct { color: #83c99d; }
+[data-theme="dark"] .quiz-choice.is-incorrect { color: #f1a29a; background: #492d2b; }
+[data-theme="dark"] .answer-result.is-correct #answer-result-title,
+[data-theme="dark"] .answer-result.is-correct #answer-result-reading { color: #83c99d; }
+[data-theme="dark"] .answer-result.is-incorrect #answer-result-title,
+[data-theme="dark"] .answer-result.is-incorrect #answer-result-reading { color: #f1a29a; }
 [data-theme="dark"] .confirmation-dialog { color: var(--ink); background: var(--paper); border-color: var(--line); }
 [data-theme="dark"] .confirmation-dialog .confirmation-warning { color: #f1a29a; }
 [data-theme="dark"] .nav-item { color: #aab8ae; }
@@ -2161,9 +2170,11 @@ function createKanjiLabelEditor(entry) {
       input.type = "checkbox";
       input.value = labelName;
       input.checked = entry.labels.includes(labelName);
+      input.disabled = defaultKanjiLabels.includes(labelName) && input.checked;
       input.dataset.kanjiLabelAssociation = "";
       input.dataset.kanjiCharacter = entry.character;
       input.setAttribute("aria-label", `${labelName} pour ${entry.character}`);
+      if (input.disabled) input.title = "Les étiquettes JLPT associées ne peuvent pas être retirées.";
       const text = document.createElement("span");
       text.textContent = labelName;
       option.append(input, text);
@@ -3364,17 +3375,25 @@ function applyKanjiLabelsToSelection(remove = false) {
     showKanjiFeedback("Sélectionne au moins une étiquette à ajouter ou retirer.", true);
     return;
   }
+  const removableLabels = remove ? labels.filter((label) => !defaultKanjiLabels.includes(label)) : labels;
+  if (!removableLabels.length) {
+    showKanjiFeedback("Les étiquettes JLPT ne peuvent pas être retirées des kanji.", true);
+    return;
+  }
   const nextEntries = kanjiEntries.map((entry) => {
     if (!selectedManagementKanji.has(entry.character)) return entry;
     const assigned = new Set(entry.labels);
-    for (const label of labels) {
+    for (const label of removableLabels) {
       if (remove) assigned.delete(label);
       else assigned.add(label);
     }
     return { ...entry, labels: [...assigned] };
   });
   if (!persistKanjiCollection(nextEntries)) return;
-  showKanjiFeedback(`Étiquettes ${remove ? "retirées de" : "ajoutées à"} ${selectedManagementKanji.size} kanji.`);
+  const protectedLabelNotice = remove && removableLabels.length < labels.length
+    ? " Les étiquettes JLPT ont été conservées."
+    : "";
+  showKanjiFeedback(`Étiquettes ${remove ? "retirées de" : "ajoutées à"} ${selectedManagementKanji.size} kanji.${protectedLabelNotice}`);
   renderKanjiManagement();
   renderKanjiReview();
   refreshGroupFilterOptions();
@@ -3435,16 +3454,9 @@ function saveKanjiFromForm(event) {
     const level = kanjiLevelInput.value ? Number(kanjiLevelInput.value) : null;
     const existing = kanjiEntries.find((entry) => entry.character === editingKanji);
     const labels = [...(existing?.labels || [])];
-    if (!existing || existing.level !== level) {
-      if (existing?.level) {
-        const previousLevelLabel = `JLPT N${existing.level}`;
-        const previousLabelIndex = labels.indexOf(previousLevelLabel);
-        if (previousLabelIndex >= 0) labels.splice(previousLabelIndex, 1);
-      }
-      if (level) {
-        const currentLevelLabel = `JLPT N${level}`;
-        if (!labels.includes(currentLevelLabel)) labels.push(currentLevelLabel);
-      }
+    if (level) {
+      const currentLevelLabel = `JLPT N${level}`;
+      if (!labels.includes(currentLevelLabel)) labels.push(currentLevelLabel);
     }
     const record = validateKanjiRecord({
       character: kanjiCharacterInput.value.trim(),
@@ -3841,6 +3853,11 @@ kanjiGrid.addEventListener("change", (event) => {
   const entry = kanjiEntries.find((item) => item.character === control.dataset.kanjiCharacter);
   if (!entry) return;
   const labelName = control.value;
+  if (defaultKanjiLabels.includes(labelName) && entry.labels.includes(labelName) && !control.checked) {
+    control.checked = true;
+    kanjiLabelEditFeedback.textContent = "Les étiquettes JLPT associées ne peuvent pas être retirées.";
+    return;
+  }
   const previousLabels = [...entry.labels];
   entry.labels = control.checked
     ? [...new Set([...entry.labels, labelName])]
