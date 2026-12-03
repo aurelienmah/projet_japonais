@@ -789,7 +789,7 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
                 <div class="daily-practice-track" id="daily-kana-progress" role="progressbar" aria-label="Progression quotidienne des kana" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
               </div>
             </div>
-            <p class="daily-practice-caption">Un quiz répondu ou une flashcard révélée compte comme une pratique pour la série.</p>
+            <p class="daily-practice-caption">La série avance uniquement les jours où les deux objectifs atteignent 100.</p>
             <p class="daily-practice-warning" id="daily-practice-warning" role="status" hidden></p>
           </section>
           <article class="daily-kanji-card" id="daily-kanji-card" aria-labelledby="daily-kanji-title" hidden>
@@ -1973,15 +1973,15 @@ function loadDailyPracticeState() {
 function getDailyPracticeStreak(state = dailyPracticeState, todayKey = getLocalDateKey()) {
   const todayNumber = dateKeyToDayNumber(todayKey);
   if (todayNumber === null) return 0;
-  const practicedDays = new Set(state.days
-    .filter((day) => day.kanji > 0 || day.kana > 0)
+  const completedDays = new Set(state.days
+    .filter((day) => day.kanji >= 100 && day.kana >= 100)
     .map((day) => dateKeyToDayNumber(day.date)));
-  let dayNumber = practicedDays.has(todayNumber) ? todayNumber
-    : practicedDays.has(todayNumber - 1) ? todayNumber - 1
+  let dayNumber = completedDays.has(todayNumber) ? todayNumber
+    : completedDays.has(todayNumber - 1) ? todayNumber - 1
       : null;
   if (dayNumber === null) return 0;
   let streak = 0;
-  while (practicedDays.has(dayNumber)) {
+  while (completedDays.has(dayNumber)) {
     streak += 1;
     dayNumber -= 1;
   }
