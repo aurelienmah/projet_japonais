@@ -92,6 +92,19 @@ html[data-fixed-view="true"], html[data-fixed-view="true"] body, html[data-fixed
 .progress-legend { display: flex; align-items: center; gap: 8px; margin-top: 11px; color: #77837b; font-size: 9px; }
 .progress-legend-swatch { width: 72px; height: 9px; border-radius: 10px; background: linear-gradient(90deg, hsl(0 60% 75%), hsl(60 58% 76%), hsl(120 52% 73%)); }
 .page-view { max-width: 940px; margin: 0 auto; }
+.daily-practice { display: grid; max-width: 780px; gap: 7px; margin: 8px auto 0; padding: 8px 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.daily-practice-heading, .daily-practice-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.daily-practice-heading h2 { margin: 0; font-size: 11px; font-weight: 700; }
+.daily-practice-streak { margin: 0; color: var(--muted); font-size: 9px; }
+.daily-practice-streak strong { color: var(--green-dark); }
+.daily-practice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.daily-practice-goal { display: grid; gap: 4px; min-width: 0; }
+.daily-practice-label { color: var(--muted); font-size: 9px; }
+.daily-practice-label strong { color: var(--ink); font-size: 9px; }
+.daily-practice-track { height: 6px; overflow: hidden; border-radius: 999px; background: var(--canvas); }
+.daily-practice-track > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--green); transition: width .2s ease; }
+.daily-practice-caption { margin: 0; color: var(--muted); font-size: 8px; line-height: 1.25; }
+.daily-practice-warning { margin: 0; color: #bb5c54; font-size: 9px; }
 .daily-kanji-card { display: grid; grid-template-columns: minmax(140px, .75fr) minmax(0, 1.25fr); gap: 28px; align-items: center; max-width: 780px; margin: 15px auto 0; padding: clamp(24px, 5vw, 46px); border: 1px solid #e1eaf4; border-radius: 24px; background: linear-gradient(145deg, #f8fbff, #edf4fd); box-shadow: 0 18px 48px #27302a0d; }
 .daily-kanji-character { display: grid; min-height: 220px; place-items: center; border: 1px solid #dfeaf7; border-radius: 18px; color: #477dbb; background: #fff; font-family: var(--serif); font-size: clamp(112px, 18vw, 190px); line-height: 1; }
 .daily-kanji-details { display: grid; gap: 13px; }
@@ -565,6 +578,8 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
   .quiz-card { margin-top: 10px; padding: 12px 13px 10px; }
   .daily-kanji-card { grid-template-columns: 1fr; gap: 17px; margin-top: 17px; padding: 17px; border-radius: 18px; }
   .daily-kanji-character { min-height: 155px; font-size: 112px; }
+  .daily-practice { gap: 5px; margin-top: 6px; padding: 6px 9px; }
+  .daily-practice-grid { gap: 8px; }
   .daily-kanji-details { gap: 9px; }
   .daily-kanji-details h2 { font-size: 17px; }
   .daily-kanji-meanings { font-size: 20px; }
@@ -607,6 +622,11 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
 
 @media (max-width: 640px) and (max-height: 650px) {
   #home-view .page-heading { padding-top: 0; }
+  .daily-practice { gap: 3px; margin-top: 4px; padding: 4px 7px; }
+  .daily-practice-heading h2, .daily-practice-label, .daily-practice-label strong { font-size: 8px; }
+  .daily-practice-streak { font-size: 8px; }
+  .daily-practice-caption { font-size: 7px; }
+  .daily-practice-track { height: 4px; }
   .daily-kanji-card { gap: 6px; margin-top: 4px; padding: 8px; }
   .daily-kanji-character { min-height: 96px; font-size: 78px; }
   .daily-kanji-details { gap: 4px; }
@@ -754,6 +774,24 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
               <p>Le choix et les statistiques utilisées sont conservés à la première ouverture du jour. Un kanji déjà affiché ne revient pas pendant les 20 jours suivants.</p>
             </div>
           </div>
+          <section class="daily-practice" aria-label="Progression quotidienne">
+            <div class="daily-practice-heading">
+              <h2>Objectifs du jour</h2>
+              <p class="daily-practice-streak" id="daily-practice-streak">Série : <strong>0 jour</strong></p>
+            </div>
+            <div class="daily-practice-grid">
+              <div class="daily-practice-goal">
+                <div class="daily-practice-label"><span>Kanji</span><strong id="daily-kanji-progress-text">0 / 100</strong></div>
+                <div class="daily-practice-track" id="daily-kanji-progress" role="progressbar" aria-label="Progression quotidienne des kanji" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+              </div>
+              <div class="daily-practice-goal">
+                <div class="daily-practice-label"><span>Kana</span><strong id="daily-kana-progress-text">0 / 100</strong></div>
+                <div class="daily-practice-track" id="daily-kana-progress" role="progressbar" aria-label="Progression quotidienne des kana" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+              </div>
+            </div>
+            <p class="daily-practice-caption">Un quiz répondu ou une flashcard révélée compte comme une pratique pour la série.</p>
+            <p class="daily-practice-warning" id="daily-practice-warning" role="status" hidden></p>
+          </section>
           <article class="daily-kanji-card" id="daily-kanji-card" aria-labelledby="daily-kanji-title" hidden>
             <div class="daily-kanji-character" id="daily-kanji-character" lang="ja"></div>
             <div class="daily-kanji-details">
@@ -1329,7 +1367,17 @@ const dailyKanjiMeanings = document.querySelector("#daily-kanji-meanings");
 const dailyKanjiOn = document.querySelector("#daily-kanji-on");
 const dailyKanjiKun = document.querySelector("#daily-kanji-kun");
 const dailyKanjiMeta = document.querySelector("#daily-kanji-meta");
+const dailyKanjiProgressText = document.querySelector("#daily-kanji-progress-text");
+const dailyKanaProgressText = document.querySelector("#daily-kana-progress-text");
+const dailyKanjiProgress = document.querySelector("#daily-kanji-progress");
+const dailyKanaProgress = document.querySelector("#daily-kana-progress");
+const dailyPracticeStreak = document.querySelector("#daily-practice-streak");
+const dailyPracticeWarning = document.querySelector("#daily-practice-warning");
 const stats = loadStats();
+const dailyPracticeStorageKey = "kana-daily-practice-v1";
+let dailyPracticeState = loadDailyPracticeState();
+let dailyPracticePersistenceWarning = false;
+let dailyPracticeDisplayedDate = getLocalDateKey();
 const preferences = loadPreferences();
 let kanjiLabels = loadKanjiLabels();
 let kanjiEntries = loadKanjiData();
@@ -1875,7 +1923,7 @@ function getEntryStats(entry) {
   return {
     correct: Number.isFinite(result.correct) && result.correct > 0 ? result.correct : 0,
     wrong: Number.isFinite(result.wrong) && result.wrong > 0 ? result.wrong : 0,
-    history: Array.isArray(result.history) ? result.history.filter((answer) => typeof answer === "boolean").slice(-10) : []
+    history: Array.isArray(result.history) ? result.history.filter((answer) => typeof answer === "boolean").slice(-5) : []
   };
 }
 
@@ -1897,6 +1945,89 @@ function dateKeyToDayNumber(dateKey) {
     && date.getUTCDate() === Number(dayText)
     ? Math.floor(timestamp / 86400000)
     : null;
+}
+
+function loadDailyPracticeState() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(dailyPracticeStorageKey) || '{"version":1,"days":[]}');
+    if (!stored || stored.version !== 1 || !Array.isArray(stored.days)) {
+      throw new Error("Format de progression quotidienne invalide.");
+    }
+    const seenDates = new Set();
+    const days = stored.days.map((day) => {
+      if (!day || dateKeyToDayNumber(day.date) === null || seenDates.has(day.date)
+        || !Number.isSafeInteger(day.kanji) || day.kanji < 0
+        || !Number.isSafeInteger(day.kana) || day.kana < 0) {
+        throw new Error("Enregistrement de progression quotidienne invalide.");
+      }
+      seenDates.add(day.date);
+      return { date: day.date, kanji: Math.min(100, day.kanji), kana: Math.min(100, day.kana) };
+    });
+    return { version: 1, days: days.sort((a, b) => a.date.localeCompare(b.date)) };
+  } catch (error) {
+    console.error("Impossible de lire la progression quotidienne locale.", error);
+    return { version: 1, days: [] };
+  }
+}
+
+function getDailyPracticeStreak(state = dailyPracticeState, todayKey = getLocalDateKey()) {
+  const todayNumber = dateKeyToDayNumber(todayKey);
+  if (todayNumber === null) return 0;
+  const practicedDays = new Set(state.days
+    .filter((day) => day.kanji > 0 || day.kana > 0)
+    .map((day) => dateKeyToDayNumber(day.date)));
+  let dayNumber = practicedDays.has(todayNumber) ? todayNumber
+    : practicedDays.has(todayNumber - 1) ? todayNumber - 1
+      : null;
+  if (dayNumber === null) return 0;
+  let streak = 0;
+  while (practicedDays.has(dayNumber)) {
+    streak += 1;
+    dayNumber -= 1;
+  }
+  return streak;
+}
+
+function renderDailyPractice() {
+  const todayKey = getLocalDateKey();
+  const today = dailyPracticeState.days.find((day) => day.date === todayKey) || { kanji: 0, kana: 0 };
+  const updateGoal = (progress, text, count, label) => {
+    text.textContent = `${count} / 100`;
+    progress.setAttribute("aria-valuenow", String(count));
+    progress.setAttribute("aria-valuetext", `${count} sur 100 ${label}`);
+    progress.firstElementChild.style.width = `${count}%`;
+  };
+  updateGoal(dailyKanjiProgress, dailyKanjiProgressText, today.kanji, "kanji");
+  updateGoal(dailyKanaProgress, dailyKanaProgressText, today.kana, "kana");
+  const streak = getDailyPracticeStreak(dailyPracticeState, todayKey);
+  dailyPracticeStreak.querySelector("strong").textContent = `${streak} ${streak === 1 ? "jour" : "jours"}`;
+  dailyPracticeWarning.hidden = !dailyPracticePersistenceWarning;
+  dailyPracticeWarning.textContent = dailyPracticePersistenceWarning
+    ? "La progression ne peut pas être enregistrée sur cet appareil."
+    : "";
+}
+
+function recordDailyPractice(entry) {
+  const date = getLocalDateKey();
+  const metric = entry.script === "kanji" ? "kanji" : "kana";
+  const days = dailyPracticeState.days.map((day) => ({ ...day }));
+  let today = days.find((day) => day.date === date);
+  if (!today) {
+    today = { date, kanji: 0, kana: 0 };
+    days.push(today);
+  }
+  today[metric] = Math.min(100, today[metric] + 1);
+  days.sort((a, b) => a.date.localeCompare(b.date));
+  const nextState = { version: 1, days };
+  dailyPracticeState = nextState;
+  try {
+    localStorage.setItem(dailyPracticeStorageKey, JSON.stringify(nextState));
+    dailyPracticePersistenceWarning = false;
+  } catch (error) {
+    dailyPracticePersistenceWarning = true;
+    console.error("Impossible d’enregistrer la progression quotidienne locale.", error);
+  }
+  if (!document.querySelector("#home-view").hidden) renderDailyPractice();
 }
 
 function getDailyKanjiState() {
@@ -2060,6 +2191,7 @@ function getOrCreateDailyKanjiRecord(today = getLocalDateKey()) {
 }
 
 function renderDailyKanji() {
+  renderDailyPractice();
   const { record, persisted } = getOrCreateDailyKanjiRecord();
   if (!record.character || !record.entry) {
     dailyKanjiCard.hidden = true;
@@ -2600,6 +2732,7 @@ function revealFlashcard() {
   if (flashcardRevealed || !currentFlashcard) return;
   flashcardRevealed = true;
   flashcardHistory[flashcardHistoryIndex].revealed = true;
+  recordDailyPractice(currentFlashcard);
   renderFlashcard();
 }
 
@@ -2943,8 +3076,8 @@ function decorateKanaSurface(element, entry) {
   element.classList.add("is-progress-color");
   element.style.setProperty("--kana-progress-color", `hsl(${hue} 55% 76%)`);
   element.dataset.progressLabel = `${band}%`;
-  element.title = `${band}% de réussite sur les 10 dernières réponses`;
-  element.setAttribute("aria-description", `${band}% de réussite sur les 10 dernières réponses`);
+  element.title = `${band}% de réussite sur les 5 dernières réponses`;
+  element.setAttribute("aria-description", `${band}% de réussite sur les 5 dernières réponses`);
   const label = document.createElement("span");
   label.className = "kana-progress-label";
   label.textContent = `${band}%`;
@@ -2958,8 +3091,9 @@ function recordAnswer(entry, isCorrect) {
   stats[entry.kana] = {
     correct: entryStats.correct,
     wrong: entryStats.wrong,
-    history: [...entryStats.history, isCorrect].slice(-10)
+    history: [...entryStats.history, isCorrect].slice(-5)
   };
+  recordDailyPractice(entry);
   return saveStats();
 }
 
@@ -4055,6 +4189,13 @@ renderReview();
 renderKanjiManagement();
 startFlashcardDeck();
 renderDailyKanji();
+window.setInterval(() => {
+  const todayKey = getLocalDateKey();
+  if (todayKey === dailyPracticeDisplayedDate) return;
+  dailyPracticeDisplayedDate = todayKey;
+  renderDailyPractice();
+  if (!document.querySelector("#home-view").hidden) renderDailyKanji();
+}, 60000);
 
 if (new URLSearchParams(window.location.search).get("study-cycle-test") === "1") {
   const output = document.createElement("pre");
