@@ -791,15 +791,15 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
             </div>
             <div class="daily-practice-grid">
               <div class="daily-practice-goal">
-                <div class="daily-practice-label"><span>Kanji</span><strong id="daily-kanji-progress-text">0 / 100</strong></div>
-                <div class="daily-practice-track" id="daily-kanji-progress" role="progressbar" aria-label="Progression quotidienne des kanji" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+                <div class="daily-practice-label"><span>Kanji</span><strong id="daily-kanji-progress-text">0 / 50</strong></div>
+                <div class="daily-practice-track" id="daily-kanji-progress" role="progressbar" aria-label="Progression quotidienne des kanji" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0"><span></span></div>
               </div>
               <div class="daily-practice-goal">
-                <div class="daily-practice-label"><span>Kana</span><strong id="daily-kana-progress-text">0 / 100</strong></div>
-                <div class="daily-practice-track" id="daily-kana-progress" role="progressbar" aria-label="Progression quotidienne des kana" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+                <div class="daily-practice-label"><span>Kana</span><strong id="daily-kana-progress-text">0 / 50</strong></div>
+                <div class="daily-practice-track" id="daily-kana-progress" role="progressbar" aria-label="Progression quotidienne des kana" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0"><span></span></div>
               </div>
             </div>
-            <p class="daily-practice-caption">La série avance uniquement les jours où les deux objectifs atteignent 100.</p>
+            <p class="daily-practice-caption">La série avance uniquement les jours où les deux objectifs atteignent 50.</p>
             <p class="daily-practice-warning" id="daily-practice-warning" role="status" hidden></p>
           </section>
           <article class="daily-kanji-card" id="daily-kanji-card" aria-labelledby="daily-kanji-title" hidden>
@@ -2020,7 +2020,7 @@ function loadDailyPracticeState() {
         throw new Error("Enregistrement de progression quotidienne invalide.");
       }
       seenDates.add(day.date);
-      return { date: day.date, kanji: Math.min(100, day.kanji), kana: Math.min(100, day.kana) };
+      return { date: day.date, kanji: Math.min(50, day.kanji), kana: Math.min(50, day.kana) };
     });
     return { version: 1, days: days.sort((a, b) => a.date.localeCompare(b.date)) };
   } catch (error) {
@@ -2033,7 +2033,7 @@ function getDailyPracticeStreak(state = dailyPracticeState, todayKey = getLocalD
   const todayNumber = dateKeyToDayNumber(todayKey);
   if (todayNumber === null) return 0;
   const completedDays = new Set(state.days
-    .filter((day) => day.kanji >= 100 && day.kana >= 100)
+    .filter((day) => day.kanji >= 50 && day.kana >= 50)
     .map((day) => dateKeyToDayNumber(day.date)));
   let dayNumber = completedDays.has(todayNumber) ? todayNumber
     : completedDays.has(todayNumber - 1) ? todayNumber - 1
@@ -2051,10 +2051,11 @@ function renderDailyPractice() {
   const todayKey = getLocalDateKey();
   const today = dailyPracticeState.days.find((day) => day.date === todayKey) || { kanji: 0, kana: 0 };
   const updateGoal = (progress, text, count, label) => {
-    text.textContent = `${count} / 100`;
+    text.textContent = `${count} / 50`;
     progress.setAttribute("aria-valuenow", String(count));
-    progress.setAttribute("aria-valuetext", `${count} sur 100 ${label}`);
-    progress.firstElementChild.style.width = `${count}%`;
+    progress.setAttribute("aria-valuemax", "50");
+    progress.setAttribute("aria-valuetext", `${count} sur 50 ${label}`);
+    progress.firstElementChild.style.width = `${Math.min(50, count) / 50 * 100}%`;
   };
   updateGoal(dailyKanjiProgress, dailyKanjiProgressText, today.kanji, "kanji");
   updateGoal(dailyKanaProgress, dailyKanaProgressText, today.kana, "kana");
@@ -2075,7 +2076,7 @@ function recordDailyPractice(entry) {
     today = { date, kanji: 0, kana: 0 };
     days.push(today);
   }
-  today[metric] = Math.min(100, today[metric] + 1);
+  today[metric] = Math.min(50, today[metric] + 1);
   days.sort((a, b) => a.date.localeCompare(b.date));
   const nextState = { version: 1, days };
   dailyPracticeState = nextState;
@@ -2087,6 +2088,48 @@ function recordDailyPractice(entry) {
     console.error("Impossible d’enregistrer la progression quotidienne locale.", error);
   }
   if (!document.querySelector("#home-view").hidden) renderDailyPractice();
+}
+
+function runDailyPracticeSelfTest() {
+  const assert = (condition, message) => {
+    if (!condition) throw new Error(message);
+  };
+  const originalStorage = localStorage.getItem(dailyPracticeStorageKey);
+  const originalState = dailyPracticeState;
+  const originalWarning = dailyPracticePersistenceWarning;
+  try {
+    localStorage.setItem(dailyPracticeStorageKey, JSON.stringify({
+      version: 1,
+      days: [{ date: "2026-01-01", kanji: 100, kana: 49 }]
+    }));
+    const migrated = loadDailyPracticeState();
+    assert(migrated.days[0].kanji === 50, "A previously completed goal was not capped at the new target.");
+    assert(migrated.days[0].kana === 49, "Existing progress below the new target was lost.");
+    assert(getDailyPracticeStreak(migrated, "2026-01-01") === 0, "A 49/50 day counted toward the streak.");
+    assert(getDailyPracticeStreak({
+      version: 1,
+      days: [{ date: "2026-01-01", kanji: 50, kana: 50 }]
+    }, "2026-01-01") === 1, "A 50/50 day did not count toward the streak.");
+
+    dailyPracticeState = {
+      version: 1,
+      days: [{ date: getLocalDateKey(), kanji: 49, kana: 49 }]
+    };
+    recordDailyPractice({ script: "kanji" });
+    recordDailyPractice({ script: "kanji" });
+    recordDailyPractice({ script: "kana" });
+    const persisted = JSON.parse(localStorage.getItem(dailyPracticeStorageKey));
+    const today = persisted.days.find((day) => day.date === getLocalDateKey());
+    assert(today.kanji === 50 && today.kana === 50, "Daily progress did not advance to, and cap at, 50.");
+    assert(getDailyPracticeStreak(persisted, getLocalDateKey()) === 1, "A persisted 50/50 day did not count toward the streak.");
+    return { passed: true, migratedOverTarget: migrated.days[0].kanji, preservedProgress: migrated.days[0].kana, completedGoal: [today.kanji, today.kana] };
+  } finally {
+    dailyPracticeState = originalState;
+    dailyPracticePersistenceWarning = originalWarning;
+    if (originalStorage === null) localStorage.removeItem(dailyPracticeStorageKey);
+    else localStorage.setItem(dailyPracticeStorageKey, originalStorage);
+    if (!document.querySelector("#home-view").hidden) renderDailyPractice();
+  }
 }
 
 function getRankedKanji(entries = getKanjiLearningEntries()) {
@@ -2209,6 +2252,8 @@ function runDailyQuizSelfTest() {
     ["日", 1], ["一", 2], ["国", 3], ["会", 4], ["人", 5], ["年", 6]
   ].map(([character, frequencyRank]) => ({
     character,
+    kana: character,
+    script: "kanji",
     frequencyRank,
     level: null,
     translation: character,
@@ -2222,6 +2267,17 @@ function runDailyQuizSelfTest() {
   assert(
     JSON.stringify(initialState.pool) === JSON.stringify(["日", "一", "国"]),
     "The initial Daily quiz pool is not the top three frequency ranks."
+  );
+  assert(
+    createKanjiChoiceQuestion(entries[2], entries.slice(0, 3)) === null,
+    "A three-Kanji Daily quiz pool did not use the written-answer fallback."
+  );
+  const fourChoiceQuestion = createKanjiChoiceQuestion(entries[2], entries.slice(0, 4));
+  assert(
+    fourChoiceQuestion?.choices.length === 4
+      && new Set(fourChoiceQuestion.choices.filter((choice) => !choice.correct)
+        .map((choice) => getStudyEntryKey(choice.sourceEntry))).size === 3,
+    "A sufficiently large Daily quiz pool did not provide three distinct distractors."
   );
   const first = chooseDailyKanji("2026-01-01", initialState, entries, noAttempts);
   assert(first.record.character === "国", "The first daily Kanji is not frequency rank 3.");
@@ -2275,6 +2331,7 @@ function runDailyQuizSelfTest() {
     cooldownBoundary: 14,
     returnThreshold: 0.6,
     poolExpanded: second.nextState.pool.includes("会"),
+    multipleChoicePoolSizes: { insufficient: 3, sufficient: 4 },
     seedExamples: kanjiSeed.length * 2
   };
 }
@@ -3197,7 +3254,7 @@ function renderQuizQuestion() {
     answerResult.className = `answer-result ${record.correct ? "is-correct" : "is-incorrect"}`;
   } else {
     feedback.textContent = choiceFallback
-      ? "Pas assez de réponses distinctes dans ce groupe pour proposer quatre choix. Réponds par écrit."
+      ? "Ce groupe contient moins de quatre kanji distincts : réponds par écrit pour cette question."
       : "";
     answerResultMatch.hidden = true;
     answerResultMatch.textContent = "";
@@ -4397,6 +4454,8 @@ const testMode = new URLSearchParams(window.location.search).get("study-cycle-te
   ? "study-cycle-test"
   : new URLSearchParams(window.location.search).get("daily-quiz-test") === "1"
     ? "daily-quiz-test"
+    : new URLSearchParams(window.location.search).get("daily-practice-test") === "1"
+      ? "daily-practice-test"
     : null;
 if (testMode) {
   const output = document.createElement("pre");
@@ -4404,7 +4463,9 @@ if (testMode) {
   try {
     window.studyCycleTestResult = testMode === "daily-quiz-test"
       ? runDailyQuizSelfTest()
-      : runStudyCycleSelfTest();
+      : testMode === "daily-practice-test"
+        ? runDailyPracticeSelfTest()
+        : runStudyCycleSelfTest();
     document.body.dataset.studyCycleTest = "passed";
   } catch (error) {
     window.studyCycleTestResult = { passed: false, error: error.message };
