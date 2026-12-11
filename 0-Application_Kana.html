@@ -22,6 +22,7 @@
   --green: #27785f;
   --green-dark: #1d614b;
   --green-pale: #e8f4ee;
+  --filter-active-border: #8fb4e2;
   --serif: Georgia, "Times New Roman", serif;
   font-family: "DM Sans", "Yu Gothic", Meiryo, sans-serif;
   font-synthesis: none;
@@ -41,6 +42,17 @@ body {
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #9ed5bd; outline-offset: 3px; }
+.flashcard-filter select:focus, .quiz-toolbar select:focus, .kanji-sort:focus, .kanji-search input:focus,
+.stats-controls select:focus, .kanji-label-filter input:focus-visible,
+.filter-dropdown-trigger:focus-visible, .filter-dropdown-trigger[aria-expanded="true"],
+.flashcard-filter select.filter-is-focused, .quiz-toolbar select.filter-is-focused,
+.kanji-sort.filter-is-focused, .kanji-search input.filter-is-focused,
+.stats-controls select.filter-is-focused, .filter-dropdown-trigger.filter-is-focused {
+  border-color: var(--filter-active-border);
+  outline: 2px solid var(--filter-active-border);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 1px var(--filter-active-border);
+}
 [hidden] { display: none !important; }
 
 .app-shell { display: flex; min-height: 100vh; }
@@ -183,10 +195,19 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
 .kanji-label-filters legend { width: 100%; margin-bottom: 5px; color: var(--muted); font-size: 10px; font-weight: 600; }
 .kanji-label-filter input, .kanji-manage-select, .kanji-bulk-labels, .filter-dropdown-option input { accent-color: #2563eb; }
 .filter-dropdown { position: relative; min-width: 0; }
-.filter-dropdown-trigger { display: flex; width: 100%; min-height: 38px; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--paper); font: inherit; font-size: 11px; text-align: left; }
+.filter-dropdown-trigger { display: flex; width: 100%; min-width: 0; min-height: 38px; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--paper); font: inherit; font-size: 11px; text-align: left; }
 .filter-dropdown-trigger::after { content: "⌄"; color: var(--muted); font-size: 14px; }
-.filter-dropdown-trigger[aria-expanded="true"] { border-color: #8fb4e2; box-shadow: 0 0 0 2px #eaf2fd; }
+.filter-dropdown-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filter-dropdown-menu { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; display: grid; width: min(100%, 360px); max-height: 260px; gap: 2px; overflow: auto; padding: 5px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); box-shadow: 0 12px 30px rgb(26 39 31 / 16%); }
+[data-group-dropdown] .filter-dropdown-menu, [data-single-dropdown="stats-script"] .filter-dropdown-menu {
+  position: fixed;
+  z-index: 30;
+  top: 0;
+  left: 0;
+  width: min(280px, calc(100vw - 16px));
+  min-width: min(220px, calc(100vw - 16px));
+  max-height: 260px;
+}
 .filter-dropdown-menu[hidden] { display: none; }
 .filter-dropdown-option { display: flex; min-height: 36px; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 6px; color: var(--ink); font-size: 11px; cursor: pointer; }
 .filter-dropdown-option:hover { background: var(--canvas); }
@@ -453,6 +474,11 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
 [data-theme="dark"] .quiz-choice.is-correct { color: #83c99d; }
 [data-theme="dark"] .quiz-choice.is-incorrect { color: #f1a29a; background: #492d2b; }
 [data-theme="dark"] .quiz-choice.is-incorrect:has(input:checked) { color: #f1a29a; background: #492d2b; box-shadow: 0 0 0 1px #8f514d; }
+[data-theme="dark"] .flashcard-filter select.filter-is-focused,
+[data-theme="dark"] .quiz-toolbar select.filter-is-focused,
+[data-theme="dark"] .kanji-sort.filter-is-focused,
+[data-theme="dark"] .kanji-search input.filter-is-focused,
+[data-theme="dark"] .stats-controls select.filter-is-focused { border-color: var(--filter-active-border); }
 [data-theme="dark"] .answer-result.is-correct #answer-result-title { color: #83c99d; }
 [data-theme="dark"] .answer-result.is-incorrect #answer-result-title { color: #f1a29a; }
 [data-theme="dark"] .answer-result-reading > span { color: var(--muted); }
@@ -559,7 +585,7 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
   .flashcard-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px; margin-top: 10px; }
   .flashcard-filter select { width: 100%; min-width: 0; min-height: 40px; padding: 8px; font-size: 10px; }
   .filter-dropdown-trigger { min-height: 40px; padding: 8px; font-size: 10px; }
-  .filter-dropdown-menu { width: min(100%, 320px); max-height: 45vh; }
+  .filter-dropdown-menu { width: min(280px, calc(100vw - 16px)); max-height: 45vh; }
   .kanji-label-dropdown { width: 100%; }
   .flashcard-stage { margin: 0 -12px; }
   .flashcard-ghost { width: 8%; height: 88%; background: var(--line); opacity: .7; }
@@ -2730,17 +2756,18 @@ function renderGroupDropdown(select) {
     trigger.addEventListener("click", () => {
       menu.hidden = !menu.hidden;
       trigger.setAttribute("aria-expanded", String(!menu.hidden));
+      if (!menu.hidden) positionFilterDropdown(dropdown);
     });
     trigger.dataset.dropdownBound = "true";
   }
   const selectedValues = new Set([...select.selectedOptions].map((option) => option.value));
   const selectedOptions = [...select.options].filter((option) => selectedValues.has(option.value));
   const labels = selectedOptions.map((option) => option.textContent);
-  trigger.textContent = selectedValues.has("all")
+  setDropdownTriggerLabel(trigger, selectedValues.has("all")
     ? labels[0]
     : labels.length <= 2
       ? labels.join(", ")
-      : `${labels.length} groupes sélectionnés`;
+      : `${labels.length} groupes sélectionnés`);
   menu.replaceChildren();
   for (const option of select.options) {
     const label = document.createElement("label");
@@ -2759,7 +2786,56 @@ function renderGroupDropdown(select) {
     label.append(checkbox, text);
     menu.append(label);
   }
+  if (!menu.hidden) positionFilterDropdown(dropdown);
 }
+
+function setDropdownTriggerLabel(trigger, text) {
+  let label = trigger.querySelector(":scope > span");
+  if (!label) {
+    label = document.createElement("span");
+    trigger.replaceChildren(label);
+  }
+  label.textContent = text;
+}
+
+function positionFilterDropdown(dropdown) {
+  const trigger = dropdown.querySelector(".filter-dropdown-trigger");
+  const menu = dropdown.querySelector(".filter-dropdown-menu");
+  if (!trigger || !menu || menu.hidden) return;
+  const triggerRect = trigger.getBoundingClientRect();
+  const viewportWidth = document.documentElement.clientWidth;
+  const viewportHeight = window.visualViewport?.height || window.innerHeight;
+  const viewportOffsetTop = window.visualViewport?.offsetTop || 0;
+  const width = Math.min(Math.max(triggerRect.width, 220), 280, viewportWidth - 16);
+  menu.style.width = `${width}px`;
+  menu.style.minWidth = "0";
+  menu.style.maxHeight = `${Math.max(80, Math.min(260, viewportHeight - 16))}px`;
+  const spaceBelow = viewportOffsetTop + viewportHeight - triggerRect.bottom - 8;
+  const spaceAbove = triggerRect.top - viewportOffsetTop - 8;
+  const openAbove = spaceBelow < Math.min(180, menu.scrollHeight) && spaceAbove > spaceBelow;
+  const availableHeight = Math.max(80, openAbove ? spaceAbove : spaceBelow);
+  menu.style.maxHeight = `${Math.min(260, availableHeight)}px`;
+  const menuHeight = Math.min(menu.scrollHeight, 260, availableHeight);
+  const left = Math.max(8, Math.min(triggerRect.left, viewportWidth - width - 8));
+  const top = openAbove
+    ? Math.max(viewportOffsetTop + 8, triggerRect.top - menuHeight - 4)
+    : Math.min(triggerRect.bottom + 4, viewportOffsetTop + viewportHeight - menuHeight - 8);
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
+}
+
+function positionOpenFilterDropdowns() {
+  for (const dropdown of document.querySelectorAll(
+    "[data-group-dropdown], [data-single-dropdown=\"stats-script\"]"
+  )) {
+    positionFilterDropdown(dropdown);
+  }
+}
+
+window.addEventListener("resize", positionOpenFilterDropdowns);
+window.addEventListener("scroll", positionOpenFilterDropdowns, true);
+window.visualViewport?.addEventListener("resize", positionOpenFilterDropdowns);
+window.visualViewport?.addEventListener("scroll", positionOpenFilterDropdowns);
 
 function renderSingleDropdown(select) {
   const dropdown = document.querySelector(`[data-single-dropdown="${select.id}"]`);
@@ -2770,11 +2846,12 @@ function renderSingleDropdown(select) {
     trigger.addEventListener("click", () => {
       menu.hidden = !menu.hidden;
       trigger.setAttribute("aria-expanded", String(!menu.hidden));
+      if (!menu.hidden) positionFilterDropdown(dropdown);
     });
     trigger.dataset.dropdownBound = "true";
   }
   const selectedOption = select.selectedOptions[0] || select.options[0];
-  trigger.textContent = selectedOption.textContent;
+  setDropdownTriggerLabel(trigger, selectedOption.textContent);
   menu.replaceChildren();
   for (const option of select.options) {
     const label = document.createElement("label");
@@ -2799,6 +2876,7 @@ function renderSingleDropdown(select) {
     label.append(checkbox, text);
     menu.append(label);
   }
+  if (!menu.hidden) positionFilterDropdown(dropdown);
 }
 
 function handleGroupFilterChange(select, onChange) {
@@ -3501,7 +3579,7 @@ function checkAnswer(event) {
   }
   renderQuizQuestion();
   sessionScore.textContent = `${sessionCorrect} ${sessionCorrect > 1 ? "bonnes réponses" : "bonne réponse"}`;
-  nextButton.focus();
+  nextButton.focus({ preventScroll: true });
 }
 
 function renderStats() {
@@ -4292,6 +4370,32 @@ document.addEventListener("keydown", (event) => {
     }
   }
 });
+const filterFocusSelector = [
+  ".flashcard-filter select",
+  ".quiz-toolbar select",
+  ".kanji-sort",
+  ".kanji-search input",
+  ".stats-controls select",
+  ".filter-dropdown-trigger"
+].join(", ");
+document.addEventListener("focusin", (event) => {
+  if (event.target?.matches?.(filterFocusSelector)) {
+    event.target.classList.add("filter-is-focused");
+  }
+});
+document.addEventListener("pointerdown", (event) => {
+  const control = event.target?.closest?.(filterFocusSelector);
+  if (control) control.classList.add("filter-is-focused");
+});
+document.addEventListener("click", (event) => {
+  const control = event.target?.closest?.(filterFocusSelector);
+  if (control) control.classList.add("filter-is-focused");
+});
+document.addEventListener("focusout", (event) => {
+  if (event.target?.matches?.(filterFocusSelector)) {
+    event.target.classList.remove("filter-is-focused");
+  }
+});
 kanjiGrid.addEventListener("click", (event) => {
   const trigger = event.target.closest("[data-kanji-label-trigger]");
   if (!trigger) return;
@@ -4355,7 +4459,8 @@ kanjiGrid.addEventListener("change", (event) => {
 });
 flashcard.addEventListener("click", () => {
   if (Date.now() < suppressFlashcardClickUntil) return;
-  revealFlashcard();
+  if (flashcardRevealed) advanceFlashcard();
+  else revealFlashcard();
 });
 flashcard.addEventListener("animationend", (event) => {
   if (event.animationName.startsWith("flashcard-from-")) {
