@@ -1,0 +1,68 @@
+Kana + Kanji - sources et licences
+Snapshot integre: 2026-12-13
+
+Donnees affichees
+-----------------
+Le panneau Kanji du jour et la vue Voir plus utilisent 28 159 graphies
+uniques de deux kanji. Chaque graphie contient une lecture en kana, un sens
+et un compte de frequence BCCWJ.
+
+Methode reproductible
+---------------------
+1. Partir de la liste de mots longs BCCWJ, version 1.0, frequence minimale 2.
+2. Garder les lemmes de deux caracteres dont les deux caracteres figurent
+   dans KANJIDIC2 et dont au moins un appartient aux kanji de l'application.
+3. Additionner les frequences BCCWJ des lignes partageant la meme graphie.
+4. Joindre la graphie exacte a JMdict. Retenir la lecture du corpus quand elle
+   correspond a une lecture JMdict; sinon, retenir une lecture JMdict.
+5. Pour les graphies deja presentes dans les exemples de kanji de
+   l'application, reutiliser leur lecture et leur sens francais existants.
+   Pour les autres, utiliser le premier sens anglais de JMdict.
+6. Trier par frequence decroissante, puis par graphie pour les ex aequo.
+   La selection n'est pas un classement universel des mots japonais.
+
+Couverture verifiee pour les 640 kanji de l'application:
+- 626 kanji ont au moins quatre composes.
+- 12 kanji ont de un a trois composes.
+- 2 kanji n'ont aucun compose correspondant aux sources jointes.
+- 861 fiches de compose reutilisent un sens francais deja present dans
+  l'application; 27 298 utilisent un sens anglais JMdict.
+
+Sources
+-------
+BCCWJ, liste de frequences (Long Unit Word, v1.0), NINJAL:
+https://clrd.ninjal.ac.jp/bccwj/en/freq-list.html
+Notice des donnees BCCWJ, DOI 10.15084/00003214:
+https://repository.ninjal.ac.jp/records/3230
+Empreinte SHA-256 de BCCWJ_frequencylist_luw2_ver1_0.zip:
+1737b5f4c59f7393c9ede603da807bf9c34c5f865f31aafbada3f2fc5c3b52e4
+
+JMdict, fichier courant consulte le 2026-12-13, EDRDG:
+https://www.edrdg.org/jmdict/j_jmdict.html
+Licence EDRDG (copie HTML fournie dans ce dossier):
+https://www.edrdg.org/edrdg/licence.html
+https://creativecommons.org/licenses/by-sa/4.0/
+Empreinte SHA-256 du fichier JMdict.gz:
+25dba4f5d4cf00679c0070d220571edf7c6646fc857c756db008c0488af6092c
+
+KANJIDIC2, inventaire de kanji, EDRDG:
+https://www.edrdg.org/wiki/KANJIDIC_Project.html
+Empreinte SHA-256 du fichier kanjidic2.xml.gz:
+7ef5ac1f5705728ae94641c742fed2211514e54a2c6920d76f62f4dde3045190
+
+Attribution et conditions
+-------------------------
+Les champs adaptes de JMdict (graphie, lecture, sens anglais) et les donnees
+KANJIDIC2 restent soumis aux droits de leurs ayants droit et sont fournis
+sous CC BY-SA 4.0 avec attribution. Ce regime ne s'etend pas au code de
+l'application. Les traductions JMdict en francais ne sont pas redistribuees:
+seuls les sens francais preexistants dans les exemples de l'application sont
+reutilises. La liste de frequences BCCWJ est utilisee a des fins pedagogiques,
+conformement a la notice NINJAL.
+
+Le fichier HTML affiche les sources et les licences dans la vue des composes.
+Les donnees JMdict de l'application sont un instantane hors ligne, elles ne
+se mettent pas a jour automatiquement. Lors des publications suivantes,
+reconstruire la liste a partir de la version courante de JMdict et actualiser
+la date, les empreintes et cette attribution; la licence EDRDG demande une
+procedure de mise a jour reguliere (au moins mensuelle).
