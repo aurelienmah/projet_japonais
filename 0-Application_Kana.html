@@ -934,15 +934,15 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
             </div>
             <div class="daily-practice-grid">
               <div class="daily-practice-goal">
-                <div class="daily-practice-label"><span>Kanji</span><strong id="daily-kanji-progress-text">0 / 50</strong></div>
-                <div class="daily-practice-track" id="daily-kanji-progress" role="progressbar" aria-label="Progression quotidienne des kanji" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0"><span></span></div>
+                <div class="daily-practice-label"><span>Kanji</span><strong id="daily-kanji-progress-text">0 / 20</strong></div>
+                <div class="daily-practice-track" id="daily-kanji-progress" role="progressbar" aria-label="Progression quotidienne des kanji" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><span></span></div>
               </div>
               <div class="daily-practice-goal">
-                <div class="daily-practice-label"><span>Kana</span><strong id="daily-kana-progress-text">0 / 50</strong></div>
-                <div class="daily-practice-track" id="daily-kana-progress" role="progressbar" aria-label="Progression quotidienne des kana" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0"><span></span></div>
+                <div class="daily-practice-label"><span>Kana</span><strong id="daily-kana-progress-text">0 / 20</strong></div>
+                <div class="daily-practice-track" id="daily-kana-progress" role="progressbar" aria-label="Progression quotidienne des kana" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><span></span></div>
               </div>
             </div>
-            <p class="daily-practice-caption">La série avance uniquement les jours où les deux objectifs atteignent 50.</p>
+            <p class="daily-practice-caption">La série avance uniquement les jours où les deux objectifs atteignent 20.</p>
             <p class="daily-practice-warning" id="daily-practice-warning" role="status" hidden></p>
           </section>
           <article class="daily-kanji-card" id="daily-kanji-card" aria-labelledby="daily-kanji-title" hidden>
@@ -1522,8 +1522,8 @@ const dailyPracticeStreak = document.querySelector("#daily-practice-streak");
 const dailyPracticeWarning = document.querySelector("#daily-practice-warning");
 const stats = loadStats();
 const dailyPracticeStorageKey = "kana-daily-practice-v1";
-let dailyPracticeState = loadDailyPracticeState();
 let dailyPracticePersistenceWarning = false;
+let dailyPracticeState = loadDailyPracticeState();
 let dailyPracticeDisplayedDate = getLocalDateKey();
 const preferences = loadPreferences();
 let kanjiLabels = loadKanjiLabels();
@@ -2150,9 +2150,21 @@ function loadDailyPracticeState() {
         throw new Error("Enregistrement de progression quotidienne invalide.");
       }
       seenDates.add(day.date);
-      return { date: day.date, kanji: Math.min(50, day.kanji), kana: Math.min(50, day.kana) };
+      return { date: day.date, kanji: Math.min(20, day.kanji), kana: Math.min(20, day.kana) };
     });
-    return { version: 1, days: days.sort((a, b) => a.date.localeCompare(b.date)) };
+    const migrated = days.some((day, index) =>
+      day.kanji !== stored.days[index].kanji || day.kana !== stored.days[index].kana
+    );
+    const nextState = { version: 1, days: days.sort((a, b) => a.date.localeCompare(b.date)) };
+    if (migrated) {
+      try {
+        localStorage.setItem(dailyPracticeStorageKey, JSON.stringify(nextState));
+      } catch (error) {
+        dailyPracticePersistenceWarning = true;
+        console.error("Impossible de migrer la progression quotidienne locale.", error);
+      }
+    }
+    return nextState;
   } catch (error) {
     console.error("Impossible de lire la progression quotidienne locale.", error);
     return { version: 1, days: [] };
@@ -2163,7 +2175,7 @@ function getDailyPracticeStreak(state = dailyPracticeState, todayKey = getLocalD
   const todayNumber = dateKeyToDayNumber(todayKey);
   if (todayNumber === null) return 0;
   const completedDays = new Set(state.days
-    .filter((day) => day.kanji >= 50 && day.kana >= 50)
+    .filter((day) => day.kanji >= 20 && day.kana >= 20)
     .map((day) => dateKeyToDayNumber(day.date)));
   let dayNumber = completedDays.has(todayNumber) ? todayNumber
     : completedDays.has(todayNumber - 1) ? todayNumber - 1
@@ -2181,12 +2193,12 @@ function renderDailyPractice() {
   const todayKey = getLocalDateKey();
   const today = dailyPracticeState.days.find((day) => day.date === todayKey) || { kanji: 0, kana: 0 };
   const updateGoal = (progress, text, count, label) => {
-    text.textContent = `${count} / 50`;
+    text.textContent = `${count} / 20`;
     progress.setAttribute("aria-valuenow", String(count));
-    progress.setAttribute("aria-valuemax", "50");
-    progress.setAttribute("aria-valuetext", `${count} sur 50 ${label}`);
-    progress.firstElementChild.style.width = `${Math.min(50, count) / 50 * 100}%`;
-    progress.firstElementChild.style.setProperty("--progress-hue", String(Math.round(Math.min(50, count) / 50 * 120)));
+    progress.setAttribute("aria-valuemax", "20");
+    progress.setAttribute("aria-valuetext", `${count} sur 20 ${label}`);
+    progress.firstElementChild.style.width = `${Math.min(20, count) / 20 * 100}%`;
+    progress.firstElementChild.style.setProperty("--progress-hue", String(Math.round(Math.min(20, count) / 20 * 120)));
   };
   updateGoal(dailyKanjiProgress, dailyKanjiProgressText, today.kanji, "kanji");
   updateGoal(dailyKanaProgress, dailyKanaProgressText, today.kana, "kana");
@@ -2207,7 +2219,7 @@ function recordDailyPractice(entry) {
     today = { date, kanji: 0, kana: 0 };
     days.push(today);
   }
-  today[metric] = Math.min(50, today[metric] + 1);
+  today[metric] = Math.min(20, today[metric] + 1);
   days.sort((a, b) => a.date.localeCompare(b.date));
   const nextState = { version: 1, days };
   dailyPracticeState = nextState;
@@ -2231,29 +2243,38 @@ function runDailyPracticeSelfTest() {
   try {
     localStorage.setItem(dailyPracticeStorageKey, JSON.stringify({
       version: 1,
-      days: [{ date: "2026-01-01", kanji: 100, kana: 49 }]
+      days: [{ date: "2026-01-01", kanji: 100, kana: 19 }]
     }));
     const migrated = loadDailyPracticeState();
-    assert(migrated.days[0].kanji === 50, "A previously completed goal was not capped at the new target.");
-    assert(migrated.days[0].kana === 49, "Existing progress below the new target was lost.");
-    assert(getDailyPracticeStreak(migrated, "2026-01-01") === 0, "A 49/50 day counted toward the streak.");
+    assert(migrated.days[0].kanji === 20, "A previously completed goal was not capped at the new target.");
+    assert(migrated.days[0].kana === 19, "Existing progress below the new target was lost.");
+    const migratedStorage = JSON.parse(localStorage.getItem(dailyPracticeStorageKey));
+    assert(migratedStorage.days[0].kanji === 20 && migratedStorage.days[0].kana === 19,
+      "The reduced goal was not persisted to existing daily records.");
+    assert(getDailyPracticeStreak(migrated, "2026-01-01") === 0, "A 19/20 day counted toward the streak.");
     assert(getDailyPracticeStreak({
       version: 1,
-      days: [{ date: "2026-01-01", kanji: 50, kana: 50 }]
-    }, "2026-01-01") === 1, "A 50/50 day did not count toward the streak.");
+      days: [{ date: "2026-01-01", kanji: 20, kana: 20 }]
+    }, "2026-01-01") === 1, "A 20/20 day did not count toward the streak.");
 
     dailyPracticeState = {
       version: 1,
-      days: [{ date: getLocalDateKey(), kanji: 49, kana: 49 }]
+      days: [{ date: getLocalDateKey(), kanji: 19, kana: 19 }]
     };
     recordDailyPractice({ script: "kanji" });
-    recordDailyPractice({ script: "kanji" });
     recordDailyPractice({ script: "kana" });
+    recordDailyPractice({ script: "kanji" });
     const persisted = JSON.parse(localStorage.getItem(dailyPracticeStorageKey));
     const today = persisted.days.find((day) => day.date === getLocalDateKey());
-    assert(today.kanji === 50 && today.kana === 50, "Daily progress did not advance to, and cap at, 50.");
-    assert(getDailyPracticeStreak(persisted, getLocalDateKey()) === 1, "A persisted 50/50 day did not count toward the streak.");
-    return { passed: true, migratedOverTarget: migrated.days[0].kanji, preservedProgress: migrated.days[0].kana, completedGoal: [today.kanji, today.kana] };
+    assert(today.kanji === 20 && today.kana === 20, "Daily progress did not advance to, and cap at, 20.");
+    assert(getDailyPracticeStreak(persisted, getLocalDateKey()) === 1, "A persisted 20/20 day did not count toward the streak.");
+    return {
+      passed: true,
+      migratedOverTarget: migrated.days[0].kanji,
+      preservedProgress: migrated.days[0].kana,
+      belowTarget: 19,
+      completedGoal: [today.kanji, today.kana]
+    };
   } finally {
     dailyPracticeState = originalState;
     dailyPracticePersistenceWarning = originalWarning;
@@ -2416,6 +2437,16 @@ function runDailyQuizSelfTest() {
   assert(second.record.character === "会", "The next daily Kanji is not the next unpooled frequency rank.");
   assert(second.nextState.pool.includes("会"), "A newly shown Kanji was not added to Daily quiz.");
 
+  const decemberThirteenth = chooseDailyKanji("2026-12-13", initialState, entries, noAttempts);
+  const decemberSixteenth = chooseDailyKanji("2026-12-16", decemberThirteenth.nextState, entries, noAttempts);
+  assert(decemberThirteenth.record.character === "国", "The Dec 13 simulated Kanji is not frequency rank 3.");
+  assert(decemberSixteenth.record.character === "会", "The first visit after skipped days did not show the next planned Kanji.");
+  assert(
+    JSON.stringify(decemberSixteenth.nextState.days.map((record) => record.date))
+      === JSON.stringify(["2026-12-13", "2026-12-16"]),
+    "Skipped dates incorrectly consumed daily Kanji cards."
+  );
+
   const dueState = {
     ...initialState,
     days: [{ date: "2026-01-01", character: "国" }]
@@ -2459,6 +2490,13 @@ function runDailyQuizSelfTest() {
     initialPool: initialState.pool,
     firstRank: first.record.entry.frequencyRank,
     nextRank: second.record.entry.frequencyRank,
+    skippedDays: {
+      firstDate: decemberThirteenth.record.date,
+      firstCharacter: decemberThirteenth.record.character,
+      resumedDate: decemberSixteenth.record.date,
+      resumedCharacter: decemberSixteenth.record.character,
+      recordedDates: decemberSixteenth.nextState.days.map((record) => record.date)
+    },
     cooldownBoundary: 14,
     returnThreshold: 0.6,
     poolExpanded: second.nextState.pool.includes("会"),
