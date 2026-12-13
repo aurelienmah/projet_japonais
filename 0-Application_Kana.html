@@ -264,7 +264,9 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
 .kanji-translation { font-size: 12px; font-weight: 600; }
 .kanji-frequency-note { margin: 8px 0 0; color: var(--muted); font-size: 9px; line-height: 1.4; }
 .kanji-examples { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.kanji-examples-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .kanji-examples h4 { margin: 0 0 5px; color: var(--muted); font-size: 9px; font-weight: 600; }
+.kanji-compounds-open { min-height: 26px; flex: 0 0 auto; padding: 4px 8px; font-size: 8px; }
 .kanji-example-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
 .kanji-example { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 7px; min-width: 0; }
 .kanji-example-word { color: var(--ink); font-size: 12px; font-weight: 700; }
@@ -1620,6 +1622,8 @@ let dailyPracticePersistenceWarning = false;
 let dailyPracticeState = loadDailyPracticeState();
 let dailyPracticeDisplayedDate = getLocalDateKey();
 let currentDailyKanjiEntry = null;
+let currentCompoundsKanjiEntry = null;
+let compoundsReturnView = "home";
 const dailyCompoundsByKanji = new Map();
 for (const compound of dailyCompoundData) {
   for (const character of new Set(compound.word)) {
@@ -2670,17 +2674,18 @@ function filterDailyCompounds(compounds, query) {
 }
 
 function renderDailyCompounds(resetSearch = true) {
-  const character = currentDailyKanjiEntry?.character;
+  const character = currentCompoundsKanjiEntry?.character;
   dailyCompoundList.replaceChildren();
   if (resetSearch) dailyCompoundsSearch.value = "";
   if (!character) {
     dailyCompoundsTitle.textContent = "Composés";
-    dailyCompoundsIntro.textContent = "Aucun kanji du jour n’est disponible.";
+    dailyCompoundsIntro.textContent = "Aucun kanji n’est sélectionné.";
     dailyCompoundsCount.textContent = "Aucun composé à afficher.";
     dailyCompoundsSearch.disabled = true;
     return;
   }
 
+  dailyCompoundsBackButton.textContent = compoundsReturnView === "review" ? "← Révision" : "← Kanji du jour";
   dailyCompoundsSearch.disabled = false;
   const compounds = getDailyKanjiCompounds(character);
   dailyCompoundsTitle.textContent = `Composés de ${character}`;
@@ -3031,11 +3036,21 @@ function renderKanjiReview() {
       row.append(rowLabel, values);
       card.append(row);
     }
+    const examples = document.createElement("section");
+    examples.className = "kanji-examples";
+    const examplesHeading = document.createElement("div");
+    examplesHeading.className = "kanji-examples-heading";
+    const examplesTitle = document.createElement("h4");
+    examplesTitle.textContent = "Mots composés";
+    const compoundsButton = document.createElement("button");
+    compoundsButton.type = "button";
+    compoundsButton.className = "button button-quiet kanji-compounds-open";
+    compoundsButton.textContent = "Composés fréquents";
+    compoundsButton.setAttribute("aria-label", `Voir les composés fréquents de ${entry.character}`);
+    compoundsButton.addEventListener("click", () => openCompoundsFor(entry, "review"));
+    examplesHeading.append(examplesTitle, compoundsButton);
+    examples.append(examplesHeading);
     if (entry.examples.length) {
-      const examples = document.createElement("section");
-      examples.className = "kanji-examples";
-      const examplesTitle = document.createElement("h4");
-      examplesTitle.textContent = "Mots composés";
       const exampleList = document.createElement("ul");
       exampleList.className = "kanji-example-list";
       for (const example of entry.examples) {
@@ -3059,9 +3074,9 @@ function renderKanjiReview() {
         }
         exampleList.append(item);
       }
-      examples.append(examplesTitle, exampleList);
-      card.append(examples);
+      examples.append(exampleList);
     }
+    card.append(examples);
     decorateKanaSurface(card, { ...entry, script: "kanji", kana: entry.character });
     grid.append(card);
   }
@@ -3494,14 +3509,21 @@ function navigate(viewName) {
     if (selected) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
-  pageTitle.textContent = viewName === "daily-compounds" && currentDailyKanjiEntry
-    ? `Composés · ${currentDailyKanjiEntry.character}`
+  pageTitle.textContent = viewName === "daily-compounds" && currentCompoundsKanjiEntry
+    ? `Composés · ${currentCompoundsKanjiEntry.character}`
     : labels[viewName];
   if (viewName === "home") renderDailyKanji();
   if (viewName === "daily-compounds") renderDailyCompounds();
   if (viewName === "stats") renderStats();
   if (viewName === "kanji-management") renderKanjiManagement();
   if (viewName === "quiz" && !currentEntry) nextQuestion();
+}
+
+function openCompoundsFor(entry, returnView) {
+  if (!entry?.character) return;
+  currentCompoundsKanjiEntry = entry;
+  compoundsReturnView = returnView === "review" ? "review" : "home";
+  navigate("daily-compounds");
 }
 
 function setActiveScript(script) {
@@ -4629,8 +4651,8 @@ function downloadKanjiExample() {
 }
 
 for (const button of navButtons) button.addEventListener("click", () => navigate(button.dataset.view));
-dailyCompoundsMoreButton.addEventListener("click", () => navigate("daily-compounds"));
-dailyCompoundsBackButton.addEventListener("click", () => navigate("home"));
+dailyCompoundsMoreButton.addEventListener("click", () => openCompoundsFor(currentDailyKanjiEntry, "home"));
+dailyCompoundsBackButton.addEventListener("click", () => navigate(compoundsReturnView));
 dailyCompoundsSearch.addEventListener("input", () => renderDailyCompounds(false));
 for (const button of helpToggles) {
   const help = document.querySelector(`#${button.getAttribute("aria-controls")}`);
