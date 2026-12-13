@@ -153,7 +153,8 @@ html[data-fixed-view="true"], html[data-fixed-view="true"] body, html[data-fixed
 .daily-compound-list-card { display: grid; align-content: start; gap: 5px; min-width: 0; padding: 11px; border: 1px solid var(--line); border-radius: 11px; background: var(--paper); }
 .daily-compound-list-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .daily-compound-list-heading strong { color: var(--ink); font-family: var(--serif); font-size: 25px; line-height: 1.1; }
-.daily-compound-list-frequency { color: var(--muted); font-size: 8px; text-align: right; }
+.daily-compound-list-rank { color: var(--muted); font-size: 8px; text-align: right; }
+.compound-seen-star { display: inline-block; margin-inline-start: 3px; font-size: .62em; line-height: 1; vertical-align: .1em; }
 .daily-compound-list-reading { color: var(--ink); font-size: 11px; }
 .daily-compound-list-meaning { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
 .daily-compound-sources { margin: 22px 0 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: var(--paper); font-size: 9px; line-height: 1.55; }
@@ -1466,6 +1467,7 @@ const dailyQuizFilterKey = "__daily-quiz__";
 const dailyQuizGroupKey = "kanji-daily-quiz";
 const kanjiSeed = JSON.parse(document.querySelector("#kanji-seed").textContent);
 const dailyCompoundData = JSON.parse(document.querySelector("#daily-compound-data").textContent);
+const dailyCompoundRankByWord = new Map(dailyCompoundData.map((compound, index) => [compound.word, index + 1]));
 const commonKanjiMeanings = {
   "円": ["Cercle", "Yen", "Rond"],
   "日": ["Jour", "Soleil"],
@@ -2630,17 +2632,55 @@ function getDailyKanjiCompounds(character) {
   return dailyCompoundsByKanji.get(character) || [];
 }
 
+function getDailyQuizPresentedKanji(state = getDailyQuizState(), currentEntry = currentDailyKanjiEntry) {
+  const presented = new Set(state.days.map((record) => record.character).filter(Boolean));
+  if (currentEntry?.character) presented.add(currentEntry.character);
+  return presented;
+}
+
+function areCompoundKanjiPresented(compound, presentedKanji) {
+  const characters = Array.from(compound.word);
+  return characters.length === 2 && characters.every((character) => presentedKanji.has(character));
+}
+
+function prioritizeDailyCompounds(compounds, presentedKanji) {
+  const seen = [];
+  const unseen = [];
+  for (const compound of compounds) {
+    (areCompoundKanjiPresented(compound, presentedKanji) ? seen : unseen).push(compound);
+  }
+  return [...seen, ...unseen];
+}
+
+function getDailyCompoundRank(compound) {
+  return dailyCompoundRankByWord.get(compound.word) || null;
+}
+
+function appendDailyCompoundSeenStar(word, compound, presentedKanji) {
+  const seenTogether = areCompoundKanjiPresented(compound, presentedKanji);
+  if (!seenTogether) return false;
+  const star = document.createElement("span");
+  star.className = "compound-seen-star";
+  star.setAttribute("role", "img");
+  star.setAttribute("aria-label", "Les deux kanji ont déjà été présentés comme Kanji du jour");
+  star.title = "Les deux kanji ont déjà été présentés comme Kanji du jour";
+  star.textContent = "🌟";
+  word.append(document.createTextNode(" "), star);
+  return true;
+}
+
 function getDailyKanjiCompoundSlots(character) {
   const compounds = getDailyKanjiCompounds(character);
   return Array.from({ length: 4 }, (_, index) => compounds[index] || null);
 }
 
-function createDailyCompoundTile(compound) {
+function createDailyCompoundTile(compound, presentedKanji) {
   const tile = document.createElement("article");
   tile.className = "daily-compound-tile";
   const word = document.createElement("strong");
   word.lang = "ja";
   word.textContent = compound.word;
+  const seenTogether = appendDailyCompoundSeenStar(word, compound, presentedKanji);
   const reading = document.createElement("span");
   reading.className = "daily-compound-reading";
   reading.lang = "ja";
@@ -2648,15 +2688,16 @@ function createDailyCompoundTile(compound) {
   const meaning = document.createElement("span");
   meaning.lang = "fr";
   meaning.textContent = compound.meaning;
-  tile.setAttribute("aria-label", `${compound.word}, ${compound.reading}, ${compound.meaning}`);
+  tile.setAttribute("aria-label", `${compound.word}${seenTogether ? ", les deux kanji ont déjà été présentés comme Kanji du jour" : ""}, ${compound.reading}, ${compound.meaning}`);
   tile.append(word, reading, meaning);
   return tile;
 }
 
 function renderDailyKanjiCompounds(character) {
   const compounds = getDailyKanjiCompounds(character);
+  const presentedKanji = getDailyQuizPresentedKanji();
   dailyKanjiCompoundGrid.replaceChildren(...getDailyKanjiCompoundSlots(character).map((compound) => {
-    if (compound) return createDailyCompoundTile(compound);
+    if (compound) return createDailyCompoundTile(compound, presentedKanji);
     const empty = document.createElement("div");
     empty.className = "daily-compound-tile is-empty";
     empty.setAttribute("aria-hidden", "true");
@@ -2688,10 +2729,12 @@ function renderDailyCompounds(resetSearch = true) {
   dailyCompoundsBackButton.textContent = compoundsReturnView === "review" ? "← Révision" : "← Kanji du jour";
   dailyCompoundsSearch.disabled = false;
   const compounds = getDailyKanjiCompounds(character);
+  const presentedKanji = getDailyQuizPresentedKanji();
+  const prioritizedCompounds = prioritizeDailyCompounds(compounds, presentedKanji);
   dailyCompoundsTitle.textContent = `Composés de ${character}`;
-  dailyCompoundsIntro.textContent = `Composés de deux kanji contenant ${character}, classés par fréquence d’usage observée.`;
-  const filtered = filterDailyCompounds(compounds, dailyCompoundsSearch.value);
-  dailyCompoundsCount.textContent = `${filtered.length} composé${filtered.length === 1 ? "" : "s"} affiché${filtered.length === 1 ? "" : "s"} sur ${compounds.length}, classés par fréquence décroissante.`;
+  dailyCompoundsIntro.textContent = `Composés de deux kanji contenant ${character}. Ceux dont les deux kanji ont déjà été présentés passent en tête; l’ordre de fréquence est conservé.`;
+  const filtered = filterDailyCompounds(prioritizedCompounds, dailyCompoundsSearch.value);
+  dailyCompoundsCount.textContent = `${filtered.length} composé${filtered.length === 1 ? "" : "s"} affiché${filtered.length === 1 ? "" : "s"} sur ${compounds.length}; Kanji déjà vus ensemble en premier, fréquence décroissante conservée.`;
 
   if (!filtered.length) {
     const empty = document.createElement("p");
@@ -2711,9 +2754,13 @@ function renderDailyCompounds(resetSearch = true) {
     const word = document.createElement("strong");
     word.lang = "ja";
     word.textContent = compound.word;
-    const frequency = document.createElement("span");
-    frequency.className = "daily-compound-list-frequency";
-    frequency.textContent = `${compound.frequency.toLocaleString("fr-FR")} occurrences`;
+    appendDailyCompoundSeenStar(word, compound, presentedKanji);
+    const rank = document.createElement("span");
+    rank.className = "daily-compound-list-rank";
+    const rankValue = getDailyCompoundRank(compound);
+    rank.textContent = rankValue
+      ? `Rang d’usage #${rankValue.toLocaleString("fr-FR")}`
+      : "Rang d’usage indisponible";
     const reading = document.createElement("span");
     reading.className = "daily-compound-list-reading";
     reading.lang = "ja";
@@ -2722,7 +2769,7 @@ function renderDailyCompounds(resetSearch = true) {
     meaning.className = "daily-compound-list-meaning";
     meaning.lang = "fr";
     meaning.textContent = `Sens FR · ${compound.meaning}`;
-    heading.append(word, frequency);
+    heading.append(word, rank);
     card.append(heading, reading, meaning);
     dailyCompoundList.append(card);
   }
@@ -2747,7 +2794,31 @@ function runDailyCompoundSelfTest() {
   const top = getDailyKanjiCompounds(available[0]);
   const slots = getDailyKanjiCompoundSlots(partial.character);
   const emptySlots = getDailyKanjiCompoundSlots(empty.character);
+  const sampleCompound = dailyCompoundData.find((item) => Array.from(item.word).length === 2);
+  const sampleCharacters = Array.from(sampleCompound.word);
+  const currentIncluded = getDailyQuizPresentedKanji(
+    { days: [{ character: sampleCharacters[0] }] },
+    { character: sampleCharacters[1] }
+  );
+  const priorityFixture = ["一二", "一三", "一四", "一五"].map((word) => ({ word }));
+  const prioritizedFixture = prioritizeDailyCompounds(priorityFixture, new Set(["一", "二", "四"]));
   require(new Set(dailyCompoundData.map((item) => item.word)).size === dailyCompoundData.length, "Les formes ne sont pas dédoublonnées.");
+  require(
+    !areCompoundKanjiPresented(sampleCompound, new Set([sampleCharacters[0]]))
+      && areCompoundKanjiPresented(sampleCompound, new Set(sampleCharacters)),
+    "Un composé n’est pas marqué seulement lorsque ses deux kanji ont été présentés."
+  );
+  require(areCompoundKanjiPresented(sampleCompound, currentIncluded), "Le kanji du jour courant n’est pas inclus dans les caractères déjà présentés.");
+  require(
+    JSON.stringify(prioritizedFixture.map((item) => item.word))
+      === JSON.stringify(["一二", "一四", "一三", "一五"]),
+    "La priorité des composés vus n’a pas conservé l’ordre interne de chaque groupe."
+  );
+  require(
+    dailyCompoundData.every((item, index) => index === 0 || dailyCompoundData[index - 1].frequency >= item.frequency)
+      && getDailyCompoundRank(dailyCompoundData[0]) === 1,
+    "Les rangs affichés ne suivent pas l’ordre de fréquence source."
+  );
   require(top.every((item, index) => index === 0 || top[index - 1].frequency >= item.frequency), "Les composés ne sont pas triés par fréquence.");
   require(top.slice(0, 4).length === 4 && getDailyKanjiCompoundSlots(available[0]).every(Boolean), "La sélection des quatre premières cartes échoue.");
   require(slots.length === 4 && slots.filter(Boolean).length === getDailyKanjiCompounds(partial.character).length, "Les emplacements vides ne complètent pas les listes partielles.");
@@ -2764,7 +2835,13 @@ function runDailyCompoundSelfTest() {
     partialKanji: partial.character,
     partialCount: slots.filter(Boolean).length,
     emptyKanji: empty.character,
-    emptySlots: emptySlots.length
+    emptySlots: emptySlots.length,
+    seenTogetherRules: {
+      requiresBothKanji: true,
+      includesCurrentDailyKanji: true,
+      preservesFrequencyOrderWithinGroups: true
+    },
+    rankedCompounds: dailyCompoundRankByWord.size
   };
 }
 
