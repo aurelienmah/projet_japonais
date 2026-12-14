@@ -2633,13 +2633,23 @@ function getDailyKanjiCompounds(character) {
 }
 
 function getDailyQuizPresentedKanji(state = getDailyQuizState(), currentEntry = currentDailyKanjiEntry) {
-  const presented = new Set(state.days.map((record) => record.character).filter(Boolean));
-  if (currentEntry?.character) presented.add(currentEntry.character);
+  const presented = new Set(state.days.flatMap((record) => [
+    record.character,
+    record.entry?.character,
+    record.snapshot?.character,
+    record.snapshot?.entry?.character
+  ]).filter(isKanjiCharacter));
+  if (isKanjiCharacter(currentEntry?.character)) presented.add(currentEntry.character);
   return presented;
 }
 
-function areCompoundKanjiPresented(compound, presentedKanji) {
+function getCompoundKanji(compound) {
   const characters = Array.from(compound.word);
+  return characters.length === 2 && characters.every(isKanjiCharacter) ? characters : [];
+}
+
+function areCompoundKanjiPresented(compound, presentedKanji) {
+  const characters = getCompoundKanji(compound);
   return characters.length === 2 && characters.every((character) => presentedKanji.has(character));
 }
 
@@ -2669,8 +2679,9 @@ function appendDailyCompoundSeenStar(word, compound, presentedKanji) {
   return true;
 }
 
-function getDailyKanjiCompoundSlots(character) {
-  const compounds = getDailyKanjiCompounds(character);
+function getDailyKanjiCompoundSlots(character, presentedKanji = getDailyQuizPresentedKanji()) {
+  const compounds = getDailyKanjiCompounds(character)
+    .filter((compound) => areCompoundKanjiPresented(compound, presentedKanji));
   return Array.from({ length: 4 }, (_, index) => compounds[index] || null);
 }
 
@@ -2696,7 +2707,7 @@ function createDailyCompoundTile(compound, presentedKanji) {
 function renderDailyKanjiCompounds(character) {
   const compounds = getDailyKanjiCompounds(character);
   const presentedKanji = getDailyQuizPresentedKanji();
-  dailyKanjiCompoundGrid.replaceChildren(...getDailyKanjiCompoundSlots(character).map((compound) => {
+  dailyKanjiCompoundGrid.replaceChildren(...getDailyKanjiCompoundSlots(character, presentedKanji).map((compound) => {
     if (compound) return createDailyCompoundTile(compound, presentedKanji);
     const empty = document.createElement("div");
     empty.className = "daily-compound-tile is-empty";
@@ -2780,26 +2791,46 @@ function runDailyCompoundSelfTest() {
     if (!condition) throw new Error(message);
   };
   const available = [...dailyCompoundsByKanji.entries()]
-    .filter(([character, compounds]) => kanjiSeedByCharacter.has(character) && compounds.length >= 4)[0];
-  const partial = kanjiSeed.find((entry) => {
-    const count = getDailyKanjiCompounds(entry.character).length;
-    return count > 0 && count < 4;
-  });
+    .map(([character, compounds]) => ({
+      character,
+      compounds,
+      partners: [...new Set(compounds
+        .filter((compound) => getCompoundKanji(compound).length === 2)
+        .map((compound) => {
+          const [first, second] = getCompoundKanji(compound);
+          return first === character ? second : first;
+        }))]
+    }))
+    .find(({ character, partners }) => kanjiSeedByCharacter.has(character) && partners.length >= 4);
+  const partial = kanjiSeed.find((entry) => getDailyKanjiCompounds(entry.character)
+    .some((compound) => getCompoundKanji(compound).length === 2));
   const empty = kanjiSeed.find((entry) => getDailyKanjiCompounds(entry.character).length === 0);
   require(available, "Aucun kanji avec au moins quatre composés n’a été trouvé.");
   require(partial, "Aucun kanji avec moins de quatre composés n’a été trouvé.");
   require(empty, "Aucun kanji sans composé n’a été trouvé.");
-  require(dailyCompoundData.every((item) => item.language === "fr" && item.meaning.trim()), "Les composés doivent tous avoir un sens français.");
+  require(dailyCompoundData.every((item) =>
+    item.language === "fr" && item.meaning.trim() && getCompoundKanji(item).length === 2
+  ), "Les composés doivent avoir un sens français et être formés exactement de deux kanji.");
 
-  const top = getDailyKanjiCompounds(available[0]);
-  const slots = getDailyKanjiCompoundSlots(partial.character);
-  const emptySlots = getDailyKanjiCompoundSlots(empty.character);
+  const top = getDailyKanjiCompounds(available.character);
+  const availablePresented = new Set([available.character, ...available.partners.slice(0, 4)]);
+  const expectedSeenTop = top
+    .filter((compound) => areCompoundKanjiPresented(compound, availablePresented))
+    .slice(0, 4);
+  const partialCompound = getDailyKanjiCompounds(partial.character)
+    .find((compound) => getCompoundKanji(compound).length === 2);
+  const partialPresented = new Set(getCompoundKanji(partialCompound));
+  const partialSlots = getDailyKanjiCompoundSlots(partial.character, partialPresented);
+  const emptySlots = getDailyKanjiCompoundSlots(empty.character, new Set([empty.character]));
   const sampleCompound = dailyCompoundData.find((item) => Array.from(item.word).length === 2);
   const sampleCharacters = Array.from(sampleCompound.word);
   const currentIncluded = getDailyQuizPresentedKanji(
     { days: [{ character: sampleCharacters[0] }] },
     { character: sampleCharacters[1] }
   );
+  const archivedIncluded = getDailyQuizPresentedKanji({
+    days: [{ date: "2020-01-01", character: null, entry: null, snapshot: { entry: { character: sampleCharacters[0] } } }]
+  }, null);
   const priorityFixture = ["一二", "一三", "一四", "一五"].map((word) => ({ word }));
   const prioritizedFixture = prioritizeDailyCompounds(priorityFixture, new Set(["一", "二", "四"]));
   require(new Set(dailyCompoundData.map((item) => item.word)).size === dailyCompoundData.length, "Les formes ne sont pas dédoublonnées.");
@@ -2809,6 +2840,7 @@ function runDailyCompoundSelfTest() {
     "Un composé n’est pas marqué seulement lorsque ses deux kanji ont été présentés."
   );
   require(areCompoundKanjiPresented(sampleCompound, currentIncluded), "Le kanji du jour courant n’est pas inclus dans les caractères déjà présentés.");
+  require(archivedIncluded.has(sampleCharacters[0]), "Un kanji présenté dans une ancienne archive/snapshot a été ignoré.");
   require(
     JSON.stringify(prioritizedFixture.map((item) => item.word))
       === JSON.stringify(["一二", "一四", "一三", "一五"]),
@@ -2820,20 +2852,32 @@ function runDailyCompoundSelfTest() {
     "Les rangs affichés ne suivent pas l’ordre de fréquence source."
   );
   require(top.every((item, index) => index === 0 || top[index - 1].frequency >= item.frequency), "Les composés ne sont pas triés par fréquence.");
-  require(top.slice(0, 4).length === 4 && getDailyKanjiCompoundSlots(available[0]).every(Boolean), "La sélection des quatre premières cartes échoue.");
-  require(slots.length === 4 && slots.filter(Boolean).length === getDailyKanjiCompounds(partial.character).length, "Les emplacements vides ne complètent pas les listes partielles.");
+  const availableSlots = getDailyKanjiCompoundSlots(available.character, availablePresented);
+  require(
+    expectedSeenTop.length >= 4
+      && availableSlots.length === 4
+      && availableSlots.every((compound) => compound && areCompoundKanjiPresented(compound, availablePresented))
+      && JSON.stringify(availableSlots.map((compound) => compound.word))
+        === JSON.stringify(expectedSeenTop.map((compound) => compound.word)),
+    "L’accueil doit montrer uniquement les quatre premiers composés déjà vus ensemble."
+  );
+  require(
+    partialSlots.length === 4 && partialSlots.filter(Boolean).length > 0 && partialSlots.filter(Boolean).length < 4,
+    "Les emplacements vides ne complètent pas les listes partielles."
+  );
   require(emptySlots.length === 4 && emptySlots.every((item) => item === null), "Les quatre emplacements vides ne sont pas rendus pour une liste vide.");
   const query = top[0].word.slice(0, 1);
-  const filtered = filterDailyCompounds(getDailyKanjiCompounds(available[0]), query);
+  const filtered = filterDailyCompounds(getDailyKanjiCompounds(available.character), query);
   require(filtered.length > 0 && filtered.every((item) => item.word.includes(query)), "Le filtre de recherche a perdu les correspondances.");
   require(filtered.every((item, index) => index === 0 || filtered[index - 1].frequency >= item.frequency), "Le filtre de recherche a modifié l’ordre de fréquence.");
   return {
     passed: true,
     sourceRows: dailyCompoundData.length,
-    fourPlusKanji: available[0],
+    fourPlusKanji: available.character,
     fourPlusCount: top.length,
+    homepageSeenCandidates: availableSlots.filter(Boolean).length,
     partialKanji: partial.character,
-    partialCount: slots.filter(Boolean).length,
+    partialCount: partialSlots.filter(Boolean).length,
     emptyKanji: empty.character,
     emptySlots: emptySlots.length,
     seenTogetherRules: {
