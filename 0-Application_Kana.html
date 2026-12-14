@@ -979,7 +979,7 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
           <div class="help-context">
             <div class="page-heading">
               <div>
-                <h1 id="daily-kanji-title">Kanji du jour</h1>
+                <h1 class="visually-hidden" id="daily-kanji-title">Kanji du jour</h1>
                 <p class="intro">Une petite étape pour consolider tes connaissances, à ton rythme.</p>
               </div>
               <button class="help-toggle" type="button" aria-label="Afficher l’aide du kanji du jour" aria-expanded="false" aria-controls="daily-kanji-help">?</button>
@@ -1168,7 +1168,7 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
               <label for="quiz-script">Type de caractères</label>
               <select id="quiz-script">
                 <option value="all">Kanji + Kana</option>
-                <option value="kanji">Kanji</option>
+                <option value="kanji" selected>Kanji</option>
                 <option value="kana">Kana</option>
                 <option value="hiragana">Hiragana</option>
                 <option value="katakana">Katakana</option>
@@ -1181,14 +1181,14 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
                 <div class="filter-dropdown-menu" id="quiz-family-menu" role="group" aria-labelledby="quiz-family-label" hidden></div>
               </div>
               <select id="quiz-family" multiple hidden aria-hidden="true" tabindex="-1">
-                <option value="all">Tout</option>
+                <option value="kanji-daily-quiz" selected>Daily quiz</option>
               </select>
             </div>
             <div class="quiz-filter quiz-mode-filter" id="quiz-mode-filter">
               <label for="quiz-mode">Mode Kanji</label>
               <select id="quiz-mode">
                 <option value="text">Réponse écrite</option>
-                <option value="multiple-choice">4 choix</option>
+                <option value="multiple-choice" selected>4 choix</option>
               </select>
             </div>
             <span class="quiz-session-score" id="quiz-session-score">0 bonne réponse</span>
