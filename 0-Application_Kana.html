@@ -2407,6 +2407,15 @@ function createInitialDailyQuizState(entries = getKanjiLearningEntries()) {
   };
 }
 
+function getPresentedKanjiFromDailyQuizRecord(record) {
+  return new Set([
+    record.character,
+    record.entry?.character,
+    record.snapshot?.character,
+    record.snapshot?.entry?.character
+  ].filter(isKanjiCharacter));
+}
+
 function getDailyQuizState(entries = getKanjiLearningEntries()) {
   const initialState = createInitialDailyQuizState(entries);
   try {
@@ -2415,17 +2424,20 @@ function getDailyQuizState(entries = getKanjiLearningEntries()) {
     if (!stored || stored.version !== 1 || !Array.isArray(stored.pool) || !Array.isArray(stored.days)) {
       throw new Error("Les données du Daily quiz sont invalides.");
     }
-    const days = stored.days.filter((record) =>
-      record && dateKeyToDayNumber(record.date) !== null
-      && (record.character === null || isKanjiCharacter(record.character))
-      && record.snapshot && typeof record.snapshot === "object"
-      && (record.character === null || (
-        record.entry && record.entry.character === record.character
-        && Array.isArray(record.entry.meanings)
-        && Array.isArray(record.entry.onYomi)
-        && Array.isArray(record.entry.kunYomi)
-      ))
-    ).sort((left, right) => left.date.localeCompare(right.date));
+    const today = getLocalDateKey();
+    const days = stored.days.filter((record) => {
+      if (!record || dateKeyToDayNumber(record.date) === null
+        || (record.character !== undefined && record.character !== null && !isKanjiCharacter(record.character))) return false;
+      if (record.date < today) return getPresentedKanjiFromDailyQuizRecord(record).size > 0;
+      if (record.character === undefined) return false;
+      return record.snapshot && typeof record.snapshot === "object"
+        && (record.character === null || (
+          record.entry && record.entry.character === record.character
+          && Array.isArray(record.entry.meanings)
+          && Array.isArray(record.entry.onYomi)
+          && Array.isArray(record.entry.kunYomi)
+        ));
+    }).sort((left, right) => left.date.localeCompare(right.date));
     const pool = [...new Set([
       ...initialState.pool,
       ...stored.pool.filter((character) => isKanjiCharacter(character))
@@ -2633,12 +2645,7 @@ function getDailyKanjiCompounds(character) {
 }
 
 function getDailyQuizPresentedKanji(state = getDailyQuizState(), currentEntry = currentDailyKanjiEntry) {
-  const presented = new Set(state.days.flatMap((record) => [
-    record.character,
-    record.entry?.character,
-    record.snapshot?.character,
-    record.snapshot?.entry?.character
-  ]).filter(isKanjiCharacter));
+  const presented = new Set(state.days.flatMap((record) => [...getPresentedKanjiFromDailyQuizRecord(record)]));
   if (isKanjiCharacter(currentEntry?.character)) presented.add(currentEntry.character);
   return presented;
 }
@@ -2805,12 +2812,21 @@ function runDailyCompoundSelfTest() {
   const partial = kanjiSeed.find((entry) => getDailyKanjiCompounds(entry.character)
     .some((compound) => getCompoundKanji(compound).length === 2));
   const empty = kanjiSeed.find((entry) => getDailyKanjiCompounds(entry.character).length === 0);
+  const ninoka = dailyCompoundData.find((item) => item.word === "\u4e8c\u65e5");
   require(available, "Aucun kanji avec au moins quatre composés n’a été trouvé.");
   require(partial, "Aucun kanji avec moins de quatre composés n’a été trouvé.");
   require(empty, "Aucun kanji sans composé n’a été trouvé.");
   require(dailyCompoundData.every((item) =>
     item.language === "fr" && item.meaning.trim() && getCompoundKanji(item).length === 2
   ), "Les composés doivent avoir un sens français et être formés exactement de deux kanji.");
+  require(
+    ninoka
+      && ninoka.reading === "\u3075\u3064\u304b"
+      && ninoka.meaning === "Deux jours."
+      && ninoka.frequency === 4327
+      && getDailyCompoundRank(ninoka) === 330,
+    "La fiche 二日 ne correspond pas aux sources Jibiki/BCCWJ ou son rang intégré a changé."
+  );
 
   const top = getDailyKanjiCompounds(available.character);
   const availablePresented = new Set([available.character, ...available.partners.slice(0, 4)]);
@@ -2841,6 +2857,29 @@ function runDailyCompoundSelfTest() {
   );
   require(areCompoundKanjiPresented(sampleCompound, currentIncluded), "Le kanji du jour courant n’est pas inclus dans les caractères déjà présentés.");
   require(archivedIncluded.has(sampleCharacters[0]), "Un kanji présenté dans une ancienne archive/snapshot a été ignoré.");
+  const originalDailyQuizStorage = localStorage.getItem(dailyQuizStorageKey);
+  let retainedHistory;
+  try {
+    localStorage.setItem(dailyQuizStorageKey, JSON.stringify({
+      version: 1,
+      pool: createInitialDailyQuizState().pool,
+      days: [
+        { date: "2020-01-01", character: "\u4e8c" },
+        { date: "2020-01-02", snapshot: { entry: { character: "\u65e5" } } }
+      ]
+    }));
+    retainedHistory = getDailyQuizState();
+    const retainedKanji = getDailyQuizPresentedKanji(retainedHistory, null);
+    require(
+      retainedHistory.days.length === 2
+        && retainedKanji.has("\u4e8c")
+        && retainedKanji.has("\u65e5"),
+      "Des jours historiques incomplets ont été éliminés avant l’analyse des caractères vus."
+    );
+  } finally {
+    if (originalDailyQuizStorage === null) localStorage.removeItem(dailyQuizStorageKey);
+    else localStorage.setItem(dailyQuizStorageKey, originalDailyQuizStorage);
+  }
   require(
     JSON.stringify(prioritizedFixture.map((item) => item.word))
       === JSON.stringify(["一二", "一四", "一三", "一五"]),
@@ -2884,6 +2923,12 @@ function runDailyCompoundSelfTest() {
       requiresBothKanji: true,
       includesCurrentDailyKanji: true,
       preservesFrequencyOrderWithinGroups: true
+    },
+    ninoka: {
+      reading: ninoka.reading,
+      FrenchMeaning: ninoka.meaning,
+      aggregateFrequency: ninoka.frequency,
+      integratedRank: getDailyCompoundRank(ninoka)
     },
     rankedCompounds: dailyCompoundRankByWord.size
   };

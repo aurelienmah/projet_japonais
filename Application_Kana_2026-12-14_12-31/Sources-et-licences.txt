@@ -1,0 +1,91 @@
+Kana + Kanji - sources et licences
+Mise a jour: 2026-12-14
+
+Donnees integrees
+-----------------
+Le Kanji du jour et sa vue « Voir plus » utilisent 17 413 formes uniques de
+deux kanji, avec leur lecture en kana, un sens francais et un compte de
+frequence. Aucune traduction anglaise n'est integree. Les traductions
+francaises ne sont pas marquees par leur langue dans les mini-cartes; la vue
+detaillee les identifie comme « Sens FR ».
+
+Methode reproductible
+---------------------
+1. Partir de la liste de mots longs BCCWJ, version 1.0, frequence minimale 2.
+2. Garder les formes exactes de deux kanji repertories dans KANJIDIC2, dont
+   au moins un appartient aux 640 kanji de l'application.
+3. Additionner les frequences BCCWJ des lignes partageant la meme forme.
+4. Utiliser une lecture du corpus quand elle correspond a une lecture JMdict;
+   sinon, retenir une lecture JMdict. Les lectures affichees sont en kana.
+5. Pour le sens, joindre la graphie ET la lecture a l'export japonais-francais
+   courant de Jibiki. Garder jusqu'a trois sens francais non vides; ecarter
+   les sens reconnus comme anglais ou ambigus. Si aucun sens francais fiable
+   n'est retenu, reutiliser le sens francais preexistant dans l'application
+   lorsqu'il existe; sinon, exclure la forme. Aucun sens anglais ne sert de
+   repli.
+6. Trier par frequence decroissante, puis par graphie pour les ex aequo.
+   La selection n'est pas un classement universel des mots japonais.
+
+Validation des donnees
+----------------------
+- 17 413 formes uniques; toutes ont un sens en francais et une lecture en kana.
+- 17 316 fiches utilisent au moins un sens Jibiki; 97 sens francais deja
+  presents dans l'application sont conserves en repli.
+- Sur 640 kanji, 615 ont au moins quatre formes traduites, 20 en ont de une a
+  trois et 5 n'en ont aucune dans les sources jointes.
+- Les valeurs de frequence et leur ordre n'ont pas ete modifies par le
+  filtrage linguistique.
+- L'entree 二日 existe deja dans les donnees integrees: lecture ふつか,
+  traduction « Deux jours. », frequence BCCWJ agregee 4 327 et rang d'usage
+  integre #330. Les frequences de la graphie sont additionnees avant son rang;
+  aucune fiche ni occurrence n'a ete inventee ou dupliquee.
+
+Historique des Kanji du jour
+----------------------------
+L'indicateur 🌟 depend des caracteres effectivement enregistres dans
+l'historique du Daily quiz, y compris les archives/snapshots. Les anciens
+enregistrements sont conserves si au moins un kanji presente est identifiable
+dans les champs character, entry.character, snapshot.character ou
+snapshot.entry.character; les enregistrements du jour courant gardent leur
+validation stricte de snapshot. Cela permet notamment de reconnaitre 二日
+lorsque 二 figure dans un ancien enregistrement incomplet et 日 est le Kanji
+du jour courant.
+
+Sources et licences
+-------------------
+Frequences: BCCWJ, liste Long Unit Word v1.0, frequence minimale 2, NINJAL:
+https://clrd.ninjal.ac.jp/bccwj/en/freq-list.html
+Notice des donnees BCCWJ, DOI 10.15084/00003214:
+https://repository.ninjal.ac.jp/records/3230
+Empreinte SHA-256 de BCCWJ_frequencylist_luw2_ver1_0.zip:
+1737b5f4c59f7393c9ede603da807bf9c34c5f865f31aafbada3f2fc5c3b52e4
+Utilisation pedagogique selon la notice NINJAL; les comptes de ce corpus ne
+constituent pas un classement universel de l'usage japonais.
+
+Traductions francaises: Jibiki, volume japonais-francais, donnees annoncees
+comme issues de Cesselin, JMdict et Wikipedia. Export du 2026-12-13T03:04:47Z:
+https://jibiki.fr/data/
+Fichier source:
+https://jibiki.fr/data/Jibiki.fr/jibiki.fr_jpn_fra.xml.gz
+La notice du volume et l'en-tete XML indiquent la licence CC0 (domaine public).
+Empreinte SHA-256 de jibiki.fr_jpn_fra.xml.gz:
+D7FB6FEBA686587FB6D82930AEC8D473D5CA8AC9BBD9729D6BC4DA15E6350AA0
+
+Lectures et inventaire: JMdict et KANJIDIC2, projets EDRDG:
+https://www.edrdg.org/jmdict/j_jmdict.html
+https://www.edrdg.org/wiki/KANJIDIC_Project.html
+Licence EDRDG et attribution:
+https://www.edrdg.org/edrdg/licence.html
+https://creativecommons.org/licenses/by-sa/4.0/
+La copie de la licence EDRDG est fournie dans EDRDG-LICENCE.html.
+Empreinte SHA-256 du JMdict.gz utilise:
+25dba4f5d4cf00679c0070d220571edf7c6646fc857c756db008c0488af6092c
+Empreinte SHA-256 du kanjidic2.xml.gz utilise:
+7ef5ac1f5705728ae94641c742fed2211514e54a2c6920d76f62f4dde3045190
+
+Les sens anglais du premier paquet ont ete retires; Jibiki est maintenant la
+source principale de traduction francaise. Les mentions de BCCWJ, attribution
+et conditions de licence sont conservees ici plutot que dans les annotations
+de l'interface. Les donnees integrees sont un instantane hors ligne et ne se
+mettent pas a jour automatiquement; actualiser les sources a chaque nouvelle
+publication.
