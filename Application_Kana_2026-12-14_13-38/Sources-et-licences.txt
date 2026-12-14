@@ -1,0 +1,132 @@
+Kana + Kanji - sources et licences
+Mise a jour: 2026-12-14
+
+Donnees integrees
+-----------------
+Le Kanji du jour et sa vue « Voir plus » utilisent 8 384 formes uniques de
+deux kanji, avec leur lecture en kana, un sens francais et un compte de
+frequence BCCWJ d'au moins 50. Aucune traduction anglaise n'est integree. Les
+traductions francaises ne sont pas marquees par leur langue dans les
+mini-cartes; la vue detaillee les identifie comme « Sens FR ».
+
+Methode reproductible
+---------------------
+1. Partir de la liste de mots longs BCCWJ, version 1.0, frequence minimale 2.
+2. Garder les formes exactes de deux kanji repertories dans KANJIDIC2, dont
+   au moins un appartient aux 640 kanji de l'application.
+3. Additionner les frequences BCCWJ des lignes partageant la meme forme.
+4. Pour le dictionnaire de l'application, garder uniquement les formes dont
+   la frequence agregee est superieure ou egale a 50; les formes sous ce seuil
+   sont retirees de l'interface et de la liste detaillee.
+5. Utiliser une lecture du corpus quand elle correspond a une lecture JMdict;
+   sinon, retenir une lecture JMdict. Les lectures affichees sont en kana.
+6. Pour le sens, joindre la graphie ET la lecture a l'export japonais-francais
+   courant de Jibiki. Garder jusqu'a trois sens francais non vides; ecarter
+   les sens reconnus comme anglais ou ambigus. Si aucun sens francais fiable
+   n'est retenu, reutiliser le sens francais preexistant dans l'application
+   lorsqu'il existe; sinon, exclure la forme, sauf fiche explicitement
+   redigee et documentee par le projet. Aucun sens anglais ne sert de repli.
+7. Trier par frequence decroissante, puis par graphie pour les ex aequo.
+   La selection n'est pas un classement universel des mots japonais.
+
+Validation des donnees
+----------------------
+- 17 413 formes uniques avant le seuil; 9 030 sous le seuil sont retirees.
+  Les 8 383 restantes ont une frequence agregee d'au moins 50, un sens en
+  francais et une lecture en kana. Une fiche projet redigee pour 一国 est
+  ajoutee au-dessus du seuil, soit 8 384 fiches au total.
+- Avant le seuil, 17 316 fiches utilisaient au moins un sens Jibiki; 97 sens
+  francais deja presents dans l'application etaient conserves en repli.
+- Sur 640 kanji, 569 ont au moins quatre formes traduites, 61 en ont de une a
+  trois et 10 n'en ont aucune apres le seuil.
+- Les valeurs de frequence et leur ordre n'ont pas ete modifies par le
+  filtrage linguistique.
+- L'entree 二日 existe deja dans les donnees integrees: lecture ふつか,
+  traduction « Deux jours. », frequence BCCWJ agregee 4 327 et rang d'usage
+  integre #330 apres le seuil. Les frequences de la graphie sont additionnees
+  avant son rang; aucune fiche ni occurrence n'a ete inventee ou dupliquee.
+
+Seuil et exemples de frequence
+------------------------------
+Le seuil operationnel de « compose courant » est BCCWJ >= 50, apres
+aggregation par graphie. Il conserve 一日 (17 432) et exclut 国日 (2).
+一国 (484) depasse le seuil. Sa lecture いっこく est attestee dans le champ
+lForm BCCWJ (converti du katakana au hiragana). Le sens « Un pays; une
+nation. » est redige par le projet a partir du sens compositionnel courant;
+aucun texte ni jeu de donnees d'un dictionnaire tiers n'est integre pour cette
+fiche. Son rang d'usage integre est #2302. Dans le tableau BCCWJ, la graphie
+vient du champ lemma et la frequence du champ frequency.
+
+Etoiles cumulatives
+-------------------
+Les etoiles utilisent le rang KANJIDIC2 le plus eleve identifie dans l'historique
+du Daily quiz et le kanji du jour courant. Tous les rangs inferieurs ou egaux
+sont consideres atteints: a K5, les rangs K1 a K5 contribuent aux etoiles,
+meme si une ancienne version a commence l'historique a K3. A K2, 一日 peut
+etre etoile; a K3, 一国 s'ajoute sans retirer l'etoile de 一日. Cette inference
+sert uniquement a afficher les etoiles et a prioriser les composes; elle ne
+cree, ne modifie ni ne reordonne les enregistrements du Daily quiz, ni les
+statistiques ou la sequence des cartes.
+
+Historique des Kanji du jour
+----------------------------
+Le rang maximal utilise uniquement les caracteres effectivement enregistres
+dans l'historique du Daily quiz, y compris les archives/snapshots. Les anciens
+enregistrements sont conserves si au moins un kanji presente est identifiable
+dans les champs character, entry.character, snapshot.character ou
+snapshot.entry.character; les enregistrements du jour courant gardent leur
+validation stricte de snapshot. Cela permet notamment de reconnaitre 二日
+lorsque 二 figure dans un ancien enregistrement incomplet et 日 est le Kanji
+du jour courant; les rangs precedents sont alors inferes pour les etoiles sans
+ajouter de caracteres a l'historique stocke.
+
+Ordre de presentation
+---------------------
+Sans retour eligible, le Daily quiz presente les kanji dans l'ordre de rang:
+K1, K2, K3, puis les suivants. Les kanji deja dans la pool et jamais presentes
+sont servis avant d'etendre la pool; les retours eligible au cooldown gardent
+la priorite. Les jours sans lancement ne consomment pas de kanji.
+
+Sources et licences
+-------------------
+Frequences: BCCWJ, liste Long Unit Word v1.0, frequence minimale 2, NINJAL:
+https://clrd.ninjal.ac.jp/bccwj/en/freq-list.html
+Notice des donnees BCCWJ, DOI 10.15084/00003214:
+https://repository.ninjal.ac.jp/records/3230
+La page NINJAL indique un usage gratuit pour recherche ou education; la fiche
+du depot associe au DOI affiche aussi CC BY-NC-ND 3.0. Les conditions
+applicables a la redistribution de donnees transformees doivent etre
+respectees; ne pas en deduire une autorisation commerciale ou une licence de
+modification generale.
+Empreinte SHA-256 de BCCWJ_frequencylist_luw2_ver1_0.zip:
+1737b5f4c59f7393c9ede603da807bf9c34c5f865f31aafbada3f2fc5c3b52e4
+Utilisation pedagogique selon la notice NINJAL; les comptes de ce corpus ne
+constituent pas un classement universel de l'usage japonais.
+
+Traductions francaises: Jibiki, volume japonais-francais, donnees annoncees
+comme issues de Cesselin, JMdict et Wikipedia. Export du 2026-12-13T03:04:47Z:
+https://jibiki.fr/data/
+Fichier source:
+https://jibiki.fr/data/Jibiki.fr/jibiki.fr_jpn_fra.xml.gz
+La notice du volume et l'en-tete XML indiquent la licence CC0 (domaine public).
+Empreinte SHA-256 de jibiki.fr_jpn_fra.xml.gz:
+D7FB6FEBA686587FB6D82930AEC8D473D5CA8AC9BBD9729D6BC4DA15E6350AA0
+
+Lectures et inventaire: JMdict et KANJIDIC2, projets EDRDG:
+https://www.edrdg.org/jmdict/j_jmdict.html
+https://www.edrdg.org/wiki/KANJIDIC_Project.html
+Licence EDRDG et attribution:
+https://www.edrdg.org/edrdg/licence.html
+https://creativecommons.org/licenses/by-sa/4.0/
+La copie de la licence EDRDG est fournie dans EDRDG-LICENCE.html.
+Empreinte SHA-256 du JMdict.gz utilise:
+25dba4f5d4cf00679c0070d220571edf7c6646fc857c756db008c0488af6092c
+Empreinte SHA-256 du kanjidic2.xml.gz utilise:
+7ef5ac1f5705728ae94641c742fed2211514e54a2c6920d76f62f4dde3045190
+
+Les sens anglais du premier paquet ont ete retires; Jibiki est maintenant la
+source principale de traduction francaise. Les mentions de BCCWJ, attribution
+et conditions de licence sont conservees ici plutot que dans les annotations
+de l'interface. Les donnees integrees sont un instantane hors ligne et ne se
+mettent pas a jour automatiquement; actualiser les sources a chaque nouvelle
+publication.
