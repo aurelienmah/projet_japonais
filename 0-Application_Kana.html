@@ -2487,13 +2487,10 @@ function chooseDailyKanji(today, state, entries, statReader = getEntryStats) {
     return (attempts ? result.correct / attempts : 0) <= 0.6;
   });
 
-  const hasServedKanji = state.days.some((record) => record.character);
-  const chosen = !hasServedKanji
-    ? ranked.find((entry) => entry.frequencyRank === 3) || ranked[2] || null
-    : eligibleReturns[0]
-      || ranked.find((entry) => !pool.has(entry.character))
-      || ranked.find((entry) => pool.has(entry.character) && !lastServed.has(entry.character))
-      || null;
+  const chosen = eligibleReturns[0]
+    || ranked.find((entry) => pool.has(entry.character) && !lastServed.has(entry.character))
+    || ranked.find((entry) => !pool.has(entry.character))
+    || null;
   if (chosen) pool.add(chosen.character);
 
   const result = chosen ? statReader(chosen) : { correct: 0, wrong: 0 };
@@ -2554,15 +2551,26 @@ function runDailyQuizSelfTest() {
     "A sufficiently large Daily quiz pool did not provide three distinct distractors."
   );
   const first = chooseDailyKanji("2026-01-01", initialState, entries, noAttempts);
-  assert(first.record.character === "国", "The first daily Kanji is not frequency rank 3.");
+  assert(first.record.character === "日", "The first daily Kanji is not frequency rank 1.");
   const second = chooseDailyKanji("2026-01-02", first.nextState, entries, noAttempts);
-  assert(second.record.character === "会", "The next daily Kanji is not the next unpooled frequency rank.");
-  assert(second.nextState.pool.includes("会"), "A newly shown Kanji was not added to Daily quiz.");
+  assert(second.record.character === "一", "The second daily Kanji is not frequency rank 2.");
+  assert(second.nextState.pool.includes("一"), "A newly shown Kanji was not retained in Daily quiz.");
+  let orderedState = initialState;
+  const firstFiveCharacters = [];
+  for (let day = 0; day < 5; day++) {
+    const result = chooseDailyKanji(`2026-02-0${day + 1}`, orderedState, entries, noAttempts);
+    firstFiveCharacters.push(result.record.character);
+    orderedState = result.nextState;
+  }
+  assert(
+    JSON.stringify(firstFiveCharacters) === JSON.stringify(["日", "一", "国", "会", "人"]),
+    "The first five daily Kanji are not presented in frequency-rank order."
+  );
 
   const decemberThirteenth = chooseDailyKanji("2026-12-13", initialState, entries, noAttempts);
   const decemberSixteenth = chooseDailyKanji("2026-12-16", decemberThirteenth.nextState, entries, noAttempts);
-  assert(decemberThirteenth.record.character === "国", "The Dec 13 simulated Kanji is not frequency rank 3.");
-  assert(decemberSixteenth.record.character === "会", "The first visit after skipped days did not show the next planned Kanji.");
+  assert(decemberThirteenth.record.character === "日", "The Dec 13 simulated Kanji is not frequency rank 1.");
+  assert(decemberSixteenth.record.character === "一", "The first visit after skipped days did not show the next planned Kanji.");
   assert(
     JSON.stringify(decemberSixteenth.nextState.days.map((record) => record.date))
       === JSON.stringify(["2026-12-13", "2026-12-16"]),
@@ -2571,7 +2579,11 @@ function runDailyQuizSelfTest() {
 
   const dueState = {
     ...initialState,
-    days: [{ date: "2026-01-01", character: "国" }]
+    days: [
+      { date: "2026-01-01", character: "国" },
+      { date: "2026-01-14", character: "日" },
+      { date: "2026-01-14", character: "一" }
+    ]
   };
   const sixtyPercent = (entry) => entry.character === "国"
     ? { correct: 3, wrong: 2 }
@@ -2588,6 +2600,7 @@ function runDailyQuizSelfTest() {
     ...initialState,
     days: [
       { date: "2026-01-01", character: "日" },
+      { date: "2026-01-16", character: "一" },
       { date: "2026-01-02", character: "国" }
     ]
   }, entries, (entry) => ["日", "国"].includes(entry.character)
@@ -2612,6 +2625,8 @@ function runDailyQuizSelfTest() {
     initialPool: initialState.pool,
     firstRank: first.record.entry.frequencyRank,
     nextRank: second.record.entry.frequencyRank,
+    firstFiveRanks: firstFiveCharacters.map((character) =>
+      entries.find((entry) => entry.character === character).frequencyRank),
     skippedDays: {
       firstDate: decemberThirteenth.record.date,
       firstCharacter: decemberThirteenth.record.character,
@@ -2621,7 +2636,7 @@ function runDailyQuizSelfTest() {
     },
     cooldownBoundary: 14,
     returnThreshold: 0.6,
-    poolExpanded: second.nextState.pool.includes("会"),
+    nextRankPooled: second.nextState.pool.includes("一"),
     multipleChoicePoolSizes: { insufficient: 3, sufficient: 4 },
     seedExamples: kanjiSeed.length * 2
   };
@@ -2826,6 +2841,7 @@ function runDailyCompoundSelfTest() {
   const ninoka = dailyCompoundData.find((item) => item.word === "\u4e8c\u65e5");
   const oneDay = dailyCompoundData.find((item) => item.word === "\u4e00\u65e5");
   const oneCountry = dailyCompoundData.find((item) => item.word === "\u4e00\u56fd");
+  const onePerson = dailyCompoundData.find((item) => item.word === "\u4e00\u4eba");
   require(available, "Aucun kanji avec au moins quatre composés n’a été trouvé.");
   require(partial, "Aucun kanji avec moins de quatre composés n’a été trouvé.");
   require(empty, "Aucun kanji sans composé n’a été trouvé.");
@@ -2852,6 +2868,12 @@ function runDailyCompoundSelfTest() {
       && oneCountry.frequency === 484
       && getDailyCompoundRank(oneCountry) === 2302,
     "La fiche 一国 ne correspond pas à la lecture/fréquence BCCWJ ou au sens rédigé par le projet."
+  );
+  require(
+    onePerson
+      && onePerson.frequency >= dailyCompoundMinimumFrequency
+      && getDailyCompoundRank(onePerson) === 15,
+    "La fiche 一人 n'est pas présente au-dessus du seuil au rang composé #15."
   );
 
   const top = getDailyKanjiCompounds(available.character);
@@ -2890,7 +2912,7 @@ function runDailyCompoundSelfTest() {
   );
   require(areCompoundKanjiPresented(sampleCompound, currentIncluded), "Le kanji du jour courant n’est pas inclus dans les caractères déjà présentés.");
   require(archivedIncluded.has(sampleCharacters[0]), "Un kanji présenté dans une ancienne archive/snapshot a été ignoré.");
-  const progressionCompounds = [oneDay, oneCountry];
+  const progressionCompounds = [oneDay, oneCountry, onePerson];
   const starsForPresented = (presented) => progressionCompounds.map((compound) => {
     const word = document.createElement("strong");
     return appendDailyCompoundSeenStar(word, compound, presented);
@@ -2904,11 +2926,21 @@ function runDailyCompoundSelfTest() {
     { days: [{ character: "\u65e5" }, { character: "\u4e00" }] },
     { character: "\u56fd" }
   ));
+  const dayFourStars = starsForPresented(getDailyQuizPresentedKanji(
+    { days: [{ character: "\u65e5" }, { character: "\u4e00" }, { character: "\u56fd" }] },
+    { character: "\u4f1a" }
+  ));
+  const dayFiveStars = starsForPresented(getDailyQuizPresentedKanji(
+    { days: [{ character: "\u65e5" }, { character: "\u4e00" }, { character: "\u56fd" }, { character: "\u4f1a" }] },
+    { character: "\u4eba" }
+  ));
   require(
-    JSON.stringify(dayOneStars) === JSON.stringify([false, false])
-      && JSON.stringify(dayTwoStars) === JSON.stringify([true, false])
-      && JSON.stringify(dayThreeStars) === JSON.stringify([true, true]),
-    "Les étoiles ne progressent pas cumulativement de K1 日 à K2 一 puis K3 国."
+    JSON.stringify(dayOneStars) === JSON.stringify([false, false, false])
+      && JSON.stringify(dayTwoStars) === JSON.stringify([true, false, false])
+      && JSON.stringify(dayThreeStars) === JSON.stringify([true, true, false])
+      && JSON.stringify(dayFourStars) === JSON.stringify([true, true, false])
+      && JSON.stringify(dayFiveStars) === JSON.stringify([true, true, true]),
+    "Les étoiles ne progressent pas cumulativement de K1 日 à K5 人."
   );
   const rareCompoundWord = document.createElement("strong");
   require(
@@ -2942,6 +2974,72 @@ function runDailyCompoundSelfTest() {
   } finally {
     if (originalDailyQuizStorage === null) localStorage.removeItem(dailyQuizStorageKey);
     else localStorage.setItem(dailyQuizStorageKey, originalDailyQuizStorage);
+  }
+  const savedDailyQuizStorage = localStorage.getItem(dailyQuizStorageKey);
+  const savedCurrentDailyKanjiEntry = currentDailyKanjiEntry;
+  const savedCurrentCompoundsKanjiEntry = currentCompoundsKanjiEntry;
+  const savedCompoundsReturnView = compoundsReturnView;
+  const savedCompoundSearchValue = dailyCompoundsSearch.value;
+  const savedCompoundSearchDisabled = dailyCompoundsSearch.disabled;
+  const savedCompoundTitle = dailyCompoundsTitle.textContent;
+  const savedCompoundIntro = dailyCompoundsIntro.textContent;
+  const savedCompoundCount = dailyCompoundsCount.textContent;
+  const savedCompoundBackText = dailyCompoundsBackButton.textContent;
+  const savedMoreAriaLabel = dailyCompoundsMoreButton.getAttribute("aria-label");
+  const savedDailyTiles = [...dailyKanjiCompoundGrid.childNodes].map((node) => node.cloneNode(true));
+  const savedCompoundCards = [...dailyCompoundList.childNodes].map((node) => node.cloneNode(true));
+  const rankFiveEntry = getKanjiLearningEntries().find((entry) => entry.character === "\u4eba");
+  const rankTwoEntry = getKanjiLearningEntries().find((entry) => entry.character === "\u4e00");
+  let k5HomeStar = false;
+  let k5DetailStar = false;
+  let retainedK2DetailStar = false;
+  try {
+    localStorage.setItem(dailyQuizStorageKey, JSON.stringify({
+      version: 1,
+      pool: createInitialDailyQuizState().pool,
+      days: ["\u65e5", "\u4e00", "\u56fd", "\u4f1a"].map((character, index) => ({
+        date: `2020-01-0${index + 1}`,
+        character
+      }))
+    }));
+    currentDailyKanjiEntry = rankFiveEntry;
+    renderDailyKanjiCompounds(rankFiveEntry.character);
+    const homeCard = [...dailyKanjiCompoundGrid.querySelectorAll(".daily-compound-tile:not(.is-empty)")]
+      .find((tile) => tile.querySelector("strong").childNodes[0].textContent.trim() === onePerson.word);
+    k5HomeStar = Boolean(homeCard?.querySelector(".compound-seen-star"));
+    currentCompoundsKanjiEntry = rankFiveEntry;
+    renderDailyCompounds();
+    const detailCard = [...dailyCompoundList.querySelectorAll(".daily-compound-list-card")]
+      .find((card) => card.querySelector(".daily-compound-list-heading strong")
+        .childNodes[0].textContent.trim() === onePerson.word);
+    k5DetailStar = Boolean(detailCard?.querySelector(".compound-seen-star"))
+      && detailCard.querySelector(".daily-compound-list-rank").textContent.endsWith("#15");
+    currentCompoundsKanjiEntry = rankTwoEntry;
+    renderDailyCompounds();
+    const priorDetailCard = [...dailyCompoundList.querySelectorAll(".daily-compound-list-card")]
+      .find((card) => card.querySelector(".daily-compound-list-heading strong")
+        .childNodes[0].textContent.trim() === oneDay.word);
+    retainedK2DetailStar = Boolean(priorDetailCard?.querySelector(".compound-seen-star"));
+    require(
+      k5HomeStar && k5DetailStar && retainedK2DetailStar,
+      "Le rendu accueil/détail n’étoile pas 一人 au K5 ou perd l’étoile précédente de 一日."
+    );
+  } finally {
+    if (savedDailyQuizStorage === null) localStorage.removeItem(dailyQuizStorageKey);
+    else localStorage.setItem(dailyQuizStorageKey, savedDailyQuizStorage);
+    currentDailyKanjiEntry = savedCurrentDailyKanjiEntry;
+    currentCompoundsKanjiEntry = savedCurrentCompoundsKanjiEntry;
+    compoundsReturnView = savedCompoundsReturnView;
+    dailyCompoundsSearch.value = savedCompoundSearchValue;
+    dailyCompoundsSearch.disabled = savedCompoundSearchDisabled;
+    dailyCompoundsTitle.textContent = savedCompoundTitle;
+    dailyCompoundsIntro.textContent = savedCompoundIntro;
+    dailyCompoundsCount.textContent = savedCompoundCount;
+    dailyCompoundsBackButton.textContent = savedCompoundBackText;
+    dailyKanjiCompoundGrid.replaceChildren(...savedDailyTiles);
+    dailyCompoundList.replaceChildren(...savedCompoundCards);
+    if (savedMoreAriaLabel === null) dailyCompoundsMoreButton.removeAttribute("aria-label");
+    else dailyCompoundsMoreButton.setAttribute("aria-label", savedMoreAriaLabel);
   }
   require(
     JSON.stringify(prioritizedFixture.map((item) => item.word))
@@ -2989,9 +3087,17 @@ function runDailyCompoundSelfTest() {
       cumulativeProgression: {
         K1: dayOneStars,
         K2: dayTwoStars,
-        K3: dayThreeStars
+        K3: dayThreeStars,
+        K4: dayFourStars,
+        K5: dayFiveStars
       },
       minimumFrequency: dailyCompoundMinimumFrequency
+    },
+    k5Regression: {
+      onePersonRank: getDailyCompoundRank(onePerson),
+      homeStar: k5HomeStar,
+      detailStarAndRank: k5DetailStar,
+      previousK2StarRetainedInDetail: retainedK2DetailStar
     },
     ninoka: {
       reading: ninoka.reading,
