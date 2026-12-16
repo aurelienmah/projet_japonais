@@ -985,8 +985,8 @@ h1 { margin-bottom: 8px; font-family: "Manrope", "Yu Gothic", sans-serif; font-s
               <button class="help-toggle" type="button" aria-label="Afficher l’aide du kanji du jour" aria-expanded="false" aria-controls="daily-kanji-help">?</button>
             </div>
             <div class="help-popover" id="daily-kanji-help" role="note" hidden>
-              <p>La sélection suit le rang d’usage tiré du corpus de presse japonaise de KANJIDIC2 : la première carte est le rang 3, puis les suivants par rang croissant.</p>
-              <p>Les kanji déjà vus et présents dans « Daily quiz » peuvent revenir après 14 jours si leur taux de réussite est inférieur ou égal à 60 %. S’il y en a plusieurs, le rang le plus élevé est prioritaire.</p>
+              <p>La sélection suit le rang d’usage de KANJIDIC2, en commençant au rang 1 et en progressant dans l’ordre.</p>
+              <p>La progression suit les rangs dans l’ordre. Un kanji déjà vu peut revenir après 20 jours uniquement si son taux de réussite est inférieur à 80 %; les rangs non encore vus restent prioritaires avant cette échéance.</p>
               <p>Chaque nouveau kanji affiché rejoint automatiquement « Daily quiz ». Les rangs sont indicatifs et reflètent une source de presse ancienne, pas tous les usages modernes.</p>
             </div>
           </div>
@@ -2481,13 +2481,22 @@ function chooseDailyKanji(today, state, entries, statReader = getEntryStats) {
     if (!pool.has(entry.character)) return false;
     const lastDate = lastServed.get(entry.character);
     const lastNumber = lastDate ? dateKeyToDayNumber(lastDate) : null;
-    if (lastNumber === null || todayNumber - lastNumber < 14) return false;
+    if (lastNumber === null || todayNumber - lastNumber < 20) return false;
     const result = statReader(entry);
     const attempts = result.correct + result.wrong;
-    return (attempts ? result.correct / attempts : 0) <= 0.6;
+    return (attempts ? result.correct / attempts : 0) < 0.8;
   });
 
+  const presentedKanji = new Set(state.days.flatMap((record) => [
+    ...getPresentedKanjiFromDailyQuizRecord(record)
+  ]));
+  const rankByCharacter = new Map(ranked.map((entry) => [entry.character, entry.frequencyRank]));
+  const highestReachedRank = Math.max(0, ...[...presentedKanji]
+    .map((character) => rankByCharacter.get(character) || 0));
+  const nextUnseenRank = ranked.find((entry) =>
+    entry.frequencyRank > highestReachedRank && !lastServed.has(entry.character));
   const chosen = eligibleReturns[0]
+    || nextUnseenRank
     || ranked.find((entry) => pool.has(entry.character) && !lastServed.has(entry.character))
     || ranked.find((entry) => !pool.has(entry.character))
     || null;
@@ -2520,7 +2529,8 @@ function runDailyQuizSelfTest() {
     if (!condition) throw new Error(message);
   };
   const entries = [
-    ["日", 1], ["一", 2], ["国", 3], ["会", 4], ["人", 5], ["年", 6]
+    ["日", 1], ["一", 2], ["国", 3], ["会", 4], ["人", 5],
+    ["年", 6], ["大", 7], ["十", 8], ["二", 9], ["本", 10]
   ].map(([character, frequencyRank]) => ({
     character,
     kana: character,
@@ -2566,6 +2576,51 @@ function runDailyQuizSelfTest() {
     JSON.stringify(firstFiveCharacters) === JSON.stringify(["日", "一", "国", "会", "人"]),
     "The first five daily Kanji are not presented in frequency-rank order."
   );
+  const rankNineHistory = {
+    ...initialState,
+    pool: entries.map((entry) => entry.character),
+    days: entries.slice(0, 9).map((entry, index) => ({
+      date: `2026-01-${String(index + 1).padStart(2, "0")}`,
+      character: entry.character
+    }))
+  };
+  const underThreshold = (entry) => entry.character === "日"
+    ? { correct: 3, wrong: 2 }
+    : noAttempts();
+  const atNineteenDays = chooseDailyKanji("2026-01-20", rankNineHistory, entries, underThreshold);
+  const atTwentyDaysEightyPercent = chooseDailyKanji("2026-01-21", rankNineHistory, entries, (entry) =>
+    entry.character === "日" ? { correct: 4, wrong: 1 } : noAttempts());
+  const atTwentyDaysUnderEightyPercent = chooseDailyKanji("2026-01-21", rankNineHistory, entries, underThreshold);
+  const atTwentyOneDaysEightyPercent = chooseDailyKanji("2026-01-22", rankNineHistory, entries, (entry) =>
+    ["日", "一"].includes(entry.character) ? { correct: 4, wrong: 1 } : noAttempts());
+  const atTwentyOneDaysOneHundredPercent = chooseDailyKanji("2026-01-22", rankNineHistory, entries, (entry) =>
+    ["日", "一"].includes(entry.character) ? { correct: 4, wrong: 0 } : noAttempts());
+  const atTwentyOneDaysK2UnderEightyPercent = chooseDailyKanji("2026-01-22", rankNineHistory, entries, (entry) =>
+    entry.character === "日" ? { correct: 4, wrong: 1 }
+      : entry.character === "一" ? { correct: 3, wrong: 2 }
+        : noAttempts());
+  assert(
+    atNineteenDays.record.entry.frequencyRank === 10
+      && atTwentyDaysEightyPercent.record.entry.frequencyRank === 10
+      && atTwentyDaysUnderEightyPercent.record.character === "日"
+      && atTwentyOneDaysEightyPercent.record.entry.frequencyRank === 10
+      && atTwentyOneDaysOneHundredPercent.record.entry.frequencyRank === 10
+      && atTwentyOneDaysK2UnderEightyPercent.record.character === "一",
+    "Rank 9 progression did not respect the 20-day cooldown and strict <80% return threshold."
+  );
+  const exhaustedRankHistory = {
+    ...initialState,
+    pool: entries.map((entry) => entry.character),
+    days: entries.map((entry, index) => ({
+      date: `2026-01-${String(index + 1).padStart(2, "0")}`,
+      character: entry.character
+    }))
+  };
+  const returnAfterExhaustion = chooseDailyKanji("2026-01-21", exhaustedRankHistory, entries, noAttempts);
+  assert(
+    returnAfterExhaustion.record.character === "日",
+    "An eligible 20-day return was lost after all ranks had been presented."
+  );
 
   const decemberThirteenth = chooseDailyKanji("2026-12-13", initialState, entries, noAttempts);
   const decemberSixteenth = chooseDailyKanji("2026-12-16", decemberThirteenth.nextState, entries, noAttempts);
@@ -2577,30 +2632,11 @@ function runDailyQuizSelfTest() {
     "Skipped dates incorrectly consumed daily Kanji cards."
   );
 
-  const dueState = {
-    ...initialState,
-    days: [
-      { date: "2026-01-01", character: "国" },
-      { date: "2026-01-14", character: "日" },
-      { date: "2026-01-14", character: "一" }
-    ]
-  };
-  const sixtyPercent = (entry) => entry.character === "国"
-    ? { correct: 3, wrong: 2 }
-    : noAttempts();
-  const beforeCooldown = chooseDailyKanji("2026-01-14", dueState, entries, sixtyPercent);
-  assert(beforeCooldown.record.character === "会", "A Kanji returned before its 14-day cooldown.");
-  const afterCooldown = chooseDailyKanji("2026-01-15", dueState, entries, sixtyPercent);
-  assert(afterCooldown.record.character === "国", "A 60% Kanji did not return after 14 days.");
-
-  const sixtyOnePercent = chooseDailyKanji("2026-01-15", dueState, entries, (entry) =>
-    entry.character === "国" ? { correct: 4, wrong: 2 } : noAttempts());
-  assert(sixtyOnePercent.record.character === "会", "A Kanji above 60% was prioritized for return.");
-  const rankedReturn = chooseDailyKanji("2026-01-16", {
+  const rankedReturn = chooseDailyKanji("2026-01-21", {
     ...initialState,
     days: [
       { date: "2026-01-01", character: "日" },
-      { date: "2026-01-16", character: "一" },
+      { date: "2026-01-15", character: "一" },
       { date: "2026-01-02", character: "国" }
     ]
   }, entries, (entry) => ["日", "国"].includes(entry.character)
@@ -2627,6 +2663,13 @@ function runDailyQuizSelfTest() {
     nextRank: second.record.entry.frequencyRank,
     firstFiveRanks: firstFiveCharacters.map((character) =>
       entries.find((entry) => entry.character === character).frequencyRank),
+    rankNineAtNineteenDays: atNineteenDays.record.entry.frequencyRank,
+    rankNineAtTwentyDaysWithEightyPercent: atTwentyDaysEightyPercent.record.entry.frequencyRank,
+    rankNineAtTwentyDaysBelowEightyPercent: atTwentyDaysUnderEightyPercent.record.entry.frequencyRank,
+    rankNineAtTwentyOneDaysWithEightyPercent: atTwentyOneDaysEightyPercent.record.entry.frequencyRank,
+    rankNineAtTwentyOneDaysWithOneHundredPercent: atTwentyOneDaysOneHundredPercent.record.entry.frequencyRank,
+    rankNineAtTwentyOneDaysK2BelowEightyPercent: atTwentyOneDaysK2UnderEightyPercent.record.entry.frequencyRank,
+    returnAfterRankExhaustion: returnAfterExhaustion.record.entry.frequencyRank,
     skippedDays: {
       firstDate: decemberThirteenth.record.date,
       firstCharacter: decemberThirteenth.record.character,
@@ -2634,8 +2677,9 @@ function runDailyQuizSelfTest() {
       resumedCharacter: decemberSixteenth.record.character,
       recordedDates: decemberSixteenth.nextState.days.map((record) => record.date)
     },
-    cooldownBoundary: 14,
-    returnThreshold: 0.6,
+    cooldownBoundary: 20,
+    returnThreshold: 0.8,
+    returnThresholdIsStrict: true,
     nextRankPooled: second.nextState.pool.includes("一"),
     multipleChoicePoolSizes: { insufficient: 3, sufficient: 4 },
     seedExamples: kanjiSeed.length * 2
