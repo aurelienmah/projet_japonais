@@ -1460,6 +1460,7 @@ const kanjiStorageKey = "kana-learning-kanji-v1";
 const kanjiLabelsStorageKey = "kana-learning-kanji-labels-v1";
 const dailyKanjiStorageKey = "kana-learning-daily-kanji-v1";
 const dailyQuizStorageKey = "kana-learning-daily-quiz-v1";
+const dailyKanjiResetMigrationVersion = 1;
 const kanjiLevelLabelsMigrationKey = "kana-learning-kanji-level-labels-migrated-v1";
 const defaultKanjiLabels = ["JLPT N3", "JLPT N4", "JLPT N5"];
 const dailyQuizLabel = "Daily quiz";
@@ -2404,6 +2405,7 @@ function getRankedKanji(entries = getKanjiLearningEntries()) {
 function createInitialDailyQuizState(entries = getKanjiLearningEntries()) {
   return {
     version: 1,
+    dailyKanjiResetMigrationVersion,
     pool: getRankedKanji(entries).slice(0, 3).map((entry) => entry.character),
     days: []
   };
@@ -2432,14 +2434,42 @@ function getUnrepeatedTodaysKanjiRecord(state, today) {
   return null;
 }
 
+function persistDailyKanjiReset(initialState) {
+  try {
+    localStorage.setItem(dailyQuizStorageKey, JSON.stringify(initialState));
+    return initialState;
+  } catch (error) {
+    console.error("Impossible de réinitialiser une fois la progression des Kanji du jour.", error);
+    showKanjiFeedback("La progression des Kanji du jour n’a pas pu être réinitialisée; les données existantes sont conservées.", true);
+    return { ...initialState, unavailable: true };
+  }
+}
+
 function getDailyQuizState(entries = getKanjiLearningEntries()) {
   const initialState = createInitialDailyQuizState(entries);
+  let stored;
   try {
-    const stored = JSON.parse(localStorage.getItem(dailyQuizStorageKey) || "null");
-    if (stored === null) return initialState;
-    if (!stored || stored.version !== 1 || !Array.isArray(stored.pool) || !Array.isArray(stored.days)) {
-      throw new Error("Les données du Daily quiz sont invalides.");
+    stored = JSON.parse(localStorage.getItem(dailyQuizStorageKey) || "null");
+  } catch (error) {
+    console.error("Impossible de lire l’historique du Daily quiz.", error);
+    return persistDailyKanjiReset(initialState);
+  }
+  if (stored === null) return initialState;
+  const storedMigrationVersion = Number.isInteger(stored?.dailyKanjiResetMigrationVersion)
+    ? stored.dailyKanjiResetMigrationVersion
+    : 0;
+  if (!stored || stored.version !== 1 || !Array.isArray(stored.pool) || !Array.isArray(stored.days)) {
+    if (storedMigrationVersion < dailyKanjiResetMigrationVersion) {
+      return persistDailyKanjiReset(initialState);
     }
+    console.error("Impossible de lire l’historique du Daily quiz.", new Error("Les données du Daily quiz sont invalides."));
+    showKanjiFeedback("L’historique du Daily quiz est invalide; aucune nouvelle sélection ne sera créée pour préserver vos données.", true);
+    return { ...initialState, unavailable: true };
+  }
+  if (storedMigrationVersion < dailyKanjiResetMigrationVersion) {
+    return persistDailyKanjiReset(initialState);
+  }
+  try {
     const today = getLocalDateKey();
     const days = stored.days.filter((record) => {
       if (!record || dateKeyToDayNumber(record.date) === null
@@ -2458,7 +2488,7 @@ function getDailyQuizState(entries = getKanjiLearningEntries()) {
       ...initialState.pool,
       ...stored.pool.filter((character) => isKanjiCharacter(character))
     ])];
-    return { version: 1, pool, days };
+    return { version: 1, dailyKanjiResetMigrationVersion: storedMigrationVersion, pool, days };
   } catch (error) {
     console.error("Impossible de lire l’historique du Daily quiz.", error);
     showKanjiFeedback("L’historique du Daily quiz est invalide; aucune nouvelle sélection ne sera créée pour préserver vos données.", true);
@@ -2508,6 +2538,8 @@ function chooseDailyKanji(today, state, entries, statReader = getEntryStats) {
     record,
     nextState: {
       version: 1,
+      dailyKanjiResetMigrationVersion: state.dailyKanjiResetMigrationVersion
+        ?? dailyKanjiResetMigrationVersion,
       pool: [...pool],
       days: chosen ? [...state.days, record] : [...state.days]
     },
@@ -2567,6 +2599,17 @@ function runDailyQuizSelfTest() {
     JSON.stringify(firstFiveCharacters) === JSON.stringify(["日", "一", "国", "会", "人"]),
     "The first five daily Kanji are not presented in frequency-rank order."
   );
+  let firstNineState = initialState;
+  const firstNineRanks = [];
+  for (let day = 0; day < 9; day += 1) {
+    const result = chooseDailyKanji(`2026-02-${String(day + 1).padStart(2, "0")}`, firstNineState, entries, noAttempts);
+    firstNineRanks.push(result.record.entry.frequencyRank);
+    firstNineState = result.nextState;
+  }
+  assert(
+    JSON.stringify(firstNineRanks) === JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8, 9]),
+    "The reset progression did not present ranks K1 through K9 exactly once in order."
+  );
   const rankNineHistory = {
     ...initialState,
     pool: entries.map((entry) => entry.character),
@@ -2603,8 +2646,48 @@ function runDailyQuizSelfTest() {
     }))
   };
   const dailyQuizStorageBefore = localStorage.getItem(dailyQuizStorageKey);
+  const unrelatedStorageBefore = JSON.stringify(Object.fromEntries(
+    Object.keys(localStorage)
+      .filter((key) => key !== dailyQuizStorageKey)
+      .map((key) => [key, localStorage.getItem(key)])
+  ));
   let restoredLegacyState;
+  let migratedDeviceState;
+  let migrationIdempotent = false;
+  let migrationRecoveredCorruptState = false;
   try {
+    const stateBeforeMigration = { ...legacyState };
+    delete stateBeforeMigration.dailyKanjiResetMigrationVersion;
+    localStorage.setItem(dailyQuizStorageKey, JSON.stringify(stateBeforeMigration));
+    migratedDeviceState = getDailyQuizState(entries);
+    const persistedMigration = JSON.parse(localStorage.getItem(dailyQuizStorageKey));
+    const afterMigrationFirstCard = chooseDailyKanji("2026-01-20", migratedDeviceState, entries, noAttempts);
+    localStorage.setItem(dailyQuizStorageKey, JSON.stringify(afterMigrationFirstCard.nextState));
+    const openedAgain = getDailyQuizState(entries);
+    migrationIdempotent = openedAgain.days.length === 1
+      && openedAgain.days[0].character === entries[0].character
+      && persistedMigration.dailyKanjiResetMigrationVersion === dailyKanjiResetMigrationVersion
+      && JSON.stringify(openedAgain.pool) === JSON.stringify(afterMigrationFirstCard.nextState.pool);
+    assert(
+      migratedDeviceState.days.length === 0
+        && JSON.stringify(migratedDeviceState.pool) === JSON.stringify(initialState.pool)
+        && migrationIdempotent
+        && unrelatedStorageBefore === JSON.stringify(Object.fromEntries(
+          Object.keys(localStorage)
+            .filter((key) => key !== dailyQuizStorageKey)
+            .map((key) => [key, localStorage.getItem(key)])
+        )),
+      "The versioned migration did not reset only the Daily Kanji state or was not idempotent."
+    );
+    localStorage.setItem(dailyQuizStorageKey, "{");
+    const recoveredCorruptState = getDailyQuizState(entries);
+    const persistedRecoveredState = JSON.parse(localStorage.getItem(dailyQuizStorageKey));
+    migrationRecoveredCorruptState = recoveredCorruptState.days.length === 0
+      && persistedRecoveredState.dailyKanjiResetMigrationVersion === dailyKanjiResetMigrationVersion;
+    assert(
+      migrationRecoveredCorruptState,
+      "The first-open migration did not replace unreadable Daily Kanji state with its versioned initial state."
+    );
     localStorage.setItem(dailyQuizStorageKey, JSON.stringify(legacyState));
     restoredLegacyState = getDailyQuizState(entries);
   } finally {
@@ -2679,6 +2762,12 @@ function runDailyQuizSelfTest() {
     nextRank: second.record.entry.frequencyRank,
     firstFiveRanks: firstFiveCharacters.map((character) =>
       entries.find((entry) => entry.character === character).frequencyRank),
+    firstNineRanks,
+    migrationVersion: dailyKanjiResetMigrationVersion,
+    migrationPool: migratedDeviceState?.pool,
+    migrationHistoryLength: migratedDeviceState?.days.length,
+    migrationIdempotent,
+    migrationRecoveredCorruptState,
     rankNineAtNineteenDaysLowAccuracy: atNineteenDaysLowAccuracy.record.entry.frequencyRank,
     rankNineAtTwentyDaysLowAccuracy: atTwentyDaysLowAccuracy.record.entry.frequencyRank,
     rankNineAtTwentyDaysHighAccuracy: atTwentyDaysHighAccuracy.record.entry.frequencyRank,
@@ -3077,6 +3166,7 @@ function runDailyCompoundSelfTest() {
   try {
     localStorage.setItem(dailyQuizStorageKey, JSON.stringify({
       version: 1,
+      dailyKanjiResetMigrationVersion,
       pool: createInitialDailyQuizState().pool,
       days: [
         { date: "2020-01-01", character: "\u4e8c" },
@@ -3116,6 +3206,7 @@ function runDailyCompoundSelfTest() {
   try {
     localStorage.setItem(dailyQuizStorageKey, JSON.stringify({
       version: 1,
+      dailyKanjiResetMigrationVersion,
       pool: createInitialDailyQuizState().pool,
       days: ["\u56fd", "\u4f1a"].map((character, index) => ({
         date: `2020-01-0${index + 1}`,
